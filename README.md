@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/kimg-resizer-dark.png" alt="Kimg Resizer Dark UI" width="100%" />
+  <img src="docs/images/kimg-resizer-screenshot.png" alt="Kimg Resizer Dark UI" width="100%" />
 </p>
 
 ---
