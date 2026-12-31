@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using PixForge.App.Helpers;
+using PixForge.App.Localization;
 using PixForge.Core.Services;
 
 namespace PixForge.App.Dialogs;
@@ -17,19 +18,27 @@ public partial class BatchSummaryDialog : Window
         SourceInitialized += (_, _) => DwmHelper.ApplyWindowTheme(this, isDark);
 
         _outputDirectory = stats.OutputDirectory;
+        bool tr = Loc.IsTurkish;
 
-        HeadingText.Text = stats.WasCancelled ? "İşlem İptal Edildi" : "İşlem Tamamlandı";
+        HeadingText.Text = stats.WasCancelled
+            ? Loc.Get("Str_SummaryCancelled")
+            : Loc.Get("Str_SummaryCompleted");
 
-        var parts = new List<string> { $"{stats.ProcessedCount} görsel işlendi" };
-        if (stats.SkippedCount > 0) parts.Add($"{stats.SkippedCount} atlandı");
-        if (stats.ErrorCount > 0) parts.Add($"{stats.ErrorCount} hata");
-        parts.Add($"Süre: {stats.ElapsedSeconds:0.0} sn");
+        var parts = new List<string>
+        {
+            tr ? $"{stats.ProcessedCount} görsel işlendi" : $"{stats.ProcessedCount} images processed"
+        };
+        if (stats.SkippedCount > 0)
+            parts.Add(tr ? $"{stats.SkippedCount} atlandı" : $"{stats.SkippedCount} skipped");
+        if (stats.ErrorCount > 0)
+            parts.Add(tr ? $"{stats.ErrorCount} hata" : $"{stats.ErrorCount} failed");
+        parts.Add(tr ? $"Süre: {stats.ElapsedSeconds:0.0} sn" : $"Time: {stats.ElapsedSeconds:0.0} s");
         CountsText.Text = string.Join(" · ", parts);
 
         BeforeSizeText.Text = BatchSummaryStats.FormatBytes(stats.TotalBeforeBytes);
         AfterSizeText.Text = BatchSummaryStats.FormatBytes(stats.TotalAfterBytes);
 
-        ResultBannerText.Text = stats.GetSummaryMessage();
+        ResultBannerText.Text = stats.GetSummaryMessage(tr);
         if (stats.IsSmaller)
         {
             ResultBanner.Background = (Brush)FindResource("BadgeCleanBgBrush");

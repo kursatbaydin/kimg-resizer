@@ -9,6 +9,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using PixForge.App.Dialogs;
 using PixForge.App.Helpers;
+using PixForge.App.Localization;
 using PixForge.App.Models;
 using PixForge.Core.Models;
 using PixForge.Core.Services;
@@ -20,6 +21,8 @@ public partial class MainWindow : Window
 {
     private readonly ObservableCollection<QueueItem> _queue = [];
     private readonly ProfileManager _profileManager = new();
+    private readonly AppSettingsManager _settingsManager = new();
+    private readonly AppSettings _settings;
     private readonly List<ProcessingOptions> _profiles = [];
     private readonly DispatcherTimer _previewTimer;
 
@@ -32,13 +35,23 @@ public partial class MainWindow : Window
     private string? _sortColumn;
     private bool _sortDescending;
     private GridViewColumnHeader? _lastSortHeader;
-    private string? _lastSortBaseLabel;
+    private string _inspectorContext = "source";
 
     public MainWindow() : this(isSelfCheck: false) { }
 
     public MainWindow(bool isSelfCheck)
     {
         InitializeComponent();
+
+        _settings = isSelfCheck ? new AppSettings() : _settingsManager.Load();
+        _isDarkTheme = _settings.IsDarkTheme;
+
+        if (Application.Current is App app)
+        {
+            app.SwitchTheme(_isDarkTheme);
+            app.SwitchLanguage(_settings.Language);
+        }
+
         SourceInitialized += (_, _) => DwmHelper.ApplyWindowTheme(this, _isDarkTheme);
 
         _previewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
@@ -49,11 +62,13 @@ public partial class MainWindow : Window
         };
 
         QueueListView.ItemsSource = _queue;
-        PopulateEnumCombos();
+        PopulateEnumCombos(preserveSelection: false);
         LoadProfilesAndApplyDefault();
-        UpdateShellButtonState();
+        UpdateHeaderButtonsState();
         UpdateConditionalVisibility();
         UpdateMaskPreview();
+        UpdateColumnHeaders();
+        InspectorTitle.Text = $"{Loc.Get("Str_InspectorPrefix")} · {Loc.Get("Str_InspectorSource")}";
 
         _isLoadingUi = false;
 
@@ -63,94 +78,217 @@ public partial class MainWindow : Window
         }
     }
 
-    private void PopulateEnumCombos()
+    private void PopulateEnumCombos(bool preserveSelection)
     {
-        ResizeModeCombo.ItemsSource = new[]
-        {
-            new EnumOption<ImgResizeMode>(ImgResizeMode.Fit, "Orantıyı koruyarak içine sığdır"),
-            new EnumOption<ImgResizeMode>(ImgResizeMode.PadToCanvas, "Kenarlara boşluk ekleyerek sığdır (Kare / Tuval)"),
-            new EnumOption<ImgResizeMode>(ImgResizeMode.FillCrop, "Doldur ve ortadan kırp"),
-            new EnumOption<ImgResizeMode>(ImgResizeMode.Stretch, "Orantısız esnet"),
-            new EnumOption<ImgResizeMode>(ImgResizeMode.KeepOriginal, "Boyutu değiştirme (orijinal kalsın)")
-        };
+        var prevResize = preserveSelection ? GetEnum(ResizeModeCombo, ImgResizeMode.Fit) : ImgResizeMode.Fit;
+        var prevUnit = preserveSelection ? GetEnum(SizeUnitCombo, SizeUnit.Pixels) : SizeUnit.Pixels;
+        var prevPadBg = preserveSelection ? GetEnum(PadBgModeCombo, PadBackgroundMode.White) : PadBackgroundMode.White;
+        var prevFilter = preserveSelection ? GetEnum(FilterCombo, ResampleFilter.Lanczos) : ResampleFilter.Lanczos;
+        var prevRot = preserveSelection ? GetEnum(RotationCombo, 0) : 0;
+        var prevFmt = preserveSelection ? GetEnum(OutputFormatCombo, OutputFormat.WebP) : OutputFormat.WebP;
+        var prevWmType = preserveSelection ? GetEnum(WatermarkTypeCombo, WatermarkType.None) : WatermarkType.None;
+        var prevWmPos = preserveSelection ? GetEnum(WatermarkPosCombo, AnchorPosition.BottomRight) : AnchorPosition.BottomRight;
+        var prevOutAct = preserveSelection ? GetEnum(OutputActionCombo, OutputAction.SubfolderNextToSource) : OutputAction.SubfolderNextToSource;
+        var prevColl = preserveSelection ? GetEnum(CollisionCombo, CollisionMode.AutoNumber) : CollisionMode.AutoNumber;
 
-        SizeUnitCombo.ItemsSource = new[]
-        {
-            new EnumOption<SizeUnit>(SizeUnit.Pixels, "Piksel"),
-            new EnumOption<SizeUnit>(SizeUnit.Percent, "Yüzde (%)")
-        };
+        bool tr = Loc.IsTurkish;
 
-        PadBgModeCombo.ItemsSource = new[]
+        bool wasLoading = _isLoadingUi;
+        _isLoadingUi = true;
+        try
         {
-            new EnumOption<PadBackgroundMode>(PadBackgroundMode.White, "Beyaz"),
-            new EnumOption<PadBackgroundMode>(PadBackgroundMode.Black, "Siyah"),
-            new EnumOption<PadBackgroundMode>(PadBackgroundMode.Transparent, "Şeffaf (PNG / WebP / AVIF)"),
-            new EnumOption<PadBackgroundMode>(PadBackgroundMode.AutoCorner, "Otomatik köşe rengi"),
-            new EnumOption<PadBackgroundMode>(PadBackgroundMode.CustomHex, "Özel HEX renk")
-        };
+            ResizeModeCombo.ItemsSource = tr
+                ? new[]
+                {
+                    new EnumOption<ImgResizeMode>(ImgResizeMode.Fit, "Orantıyı koruyarak içine sığdır"),
+                    new EnumOption<ImgResizeMode>(ImgResizeMode.PadToCanvas, "Kenarlara boşluk ekleyerek sığdır (Kare / Tuval)"),
+                    new EnumOption<ImgResizeMode>(ImgResizeMode.FillCrop, "Doldur ve ortadan kırp"),
+                    new EnumOption<ImgResizeMode>(ImgResizeMode.Stretch, "Orantısız esnet"),
+                    new EnumOption<ImgResizeMode>(ImgResizeMode.KeepOriginal, "Boyutu değiştirme (orijinal kalsın)")
+                }
+                : new[]
+                {
+                    new EnumOption<ImgResizeMode>(ImgResizeMode.Fit, "Fit inside while keeping aspect ratio"),
+                    new EnumOption<ImgResizeMode>(ImgResizeMode.PadToCanvas, "Pad to canvas / square"),
+                    new EnumOption<ImgResizeMode>(ImgResizeMode.FillCrop, "Fill and center crop"),
+                    new EnumOption<ImgResizeMode>(ImgResizeMode.Stretch, "Stretch (ignore aspect ratio)"),
+                    new EnumOption<ImgResizeMode>(ImgResizeMode.KeepOriginal, "Keep original dimensions")
+                };
 
-        FilterCombo.ItemsSource = new[]
-        {
-            new EnumOption<ResampleFilter>(ResampleFilter.Lanczos, "Lanczos (keskin ve dengeli)"),
-            new EnumOption<ResampleFilter>(ResampleFilter.Catrom, "Catmull Rom (çok keskin)"),
-            new EnumOption<ResampleFilter>(ResampleFilter.Mitchell, "Mitchell (yumuşak geçiş)"),
-            new EnumOption<ResampleFilter>(ResampleFilter.Triangle, "Triangle (hızlı)")
-        };
+            SizeUnitCombo.ItemsSource = tr
+                ? new[]
+                {
+                    new EnumOption<SizeUnit>(SizeUnit.Pixels, "Piksel"),
+                    new EnumOption<SizeUnit>(SizeUnit.Percent, "Yüzde (%)")
+                }
+                : new[]
+                {
+                    new EnumOption<SizeUnit>(SizeUnit.Pixels, "Pixels"),
+                    new EnumOption<SizeUnit>(SizeUnit.Percent, "Percent (%)")
+                };
 
-        RotationCombo.ItemsSource = new[]
-        {
-            new EnumOption<int>(0, "Döndürme yok (0°)"),
-            new EnumOption<int>(90, "Sağa 90°"),
-            new EnumOption<int>(180, "180°"),
-            new EnumOption<int>(270, "Sola 90°")
-        };
+            PadBgModeCombo.ItemsSource = tr
+                ? new[]
+                {
+                    new EnumOption<PadBackgroundMode>(PadBackgroundMode.White, "Beyaz"),
+                    new EnumOption<PadBackgroundMode>(PadBackgroundMode.Black, "Siyah"),
+                    new EnumOption<PadBackgroundMode>(PadBackgroundMode.Transparent, "Şeffaf (PNG / WebP / AVIF)"),
+                    new EnumOption<PadBackgroundMode>(PadBackgroundMode.AutoCorner, "Otomatik köşe rengi"),
+                    new EnumOption<PadBackgroundMode>(PadBackgroundMode.CustomHex, "Özel HEX renk")
+                }
+                : new[]
+                {
+                    new EnumOption<PadBackgroundMode>(PadBackgroundMode.White, "White"),
+                    new EnumOption<PadBackgroundMode>(PadBackgroundMode.Black, "Black"),
+                    new EnumOption<PadBackgroundMode>(PadBackgroundMode.Transparent, "Transparent (PNG / WebP / AVIF)"),
+                    new EnumOption<PadBackgroundMode>(PadBackgroundMode.AutoCorner, "Auto corner color"),
+                    new EnumOption<PadBackgroundMode>(PadBackgroundMode.CustomHex, "Custom HEX color")
+                };
 
-        OutputFormatCombo.ItemsSource = new[]
-        {
-            new EnumOption<OutputFormat>(OutputFormat.WebP, "WebP (önerilen web formatı)"),
-            new EnumOption<OutputFormat>(OutputFormat.Avif, "AVIF (en küçük dosya boyutu)"),
-            new EnumOption<OutputFormat>(OutputFormat.Jpeg, "JPEG"),
-            new EnumOption<OutputFormat>(OutputFormat.Png, "PNG"),
-            new EnumOption<OutputFormat>(OutputFormat.SameAsOriginal, "Orijinal formatı koru"),
-            new EnumOption<OutputFormat>(OutputFormat.Tiff, "TIFF"),
-            new EnumOption<OutputFormat>(OutputFormat.Bmp, "BMP"),
-            new EnumOption<OutputFormat>(OutputFormat.Ico, "ICO (256px simge)")
-        };
+            FilterCombo.ItemsSource = tr
+                ? new[]
+                {
+                    new EnumOption<ResampleFilter>(ResampleFilter.Lanczos, "Lanczos (keskin ve dengeli)"),
+                    new EnumOption<ResampleFilter>(ResampleFilter.Catrom, "Catmull Rom (çok keskin)"),
+                    new EnumOption<ResampleFilter>(ResampleFilter.Mitchell, "Mitchell (yumuşak geçiş)"),
+                    new EnumOption<ResampleFilter>(ResampleFilter.Triangle, "Triangle (hızlı)")
+                }
+                : new[]
+                {
+                    new EnumOption<ResampleFilter>(ResampleFilter.Lanczos, "Lanczos (sharp and balanced)"),
+                    new EnumOption<ResampleFilter>(ResampleFilter.Catrom, "Catmull Rom (very sharp)"),
+                    new EnumOption<ResampleFilter>(ResampleFilter.Mitchell, "Mitchell (smooth)"),
+                    new EnumOption<ResampleFilter>(ResampleFilter.Triangle, "Triangle (fast)")
+                };
 
-        WatermarkTypeCombo.ItemsSource = new[]
-        {
-            new EnumOption<WatermarkType>(WatermarkType.None, "Filigran kapalı"),
-            new EnumOption<WatermarkType>(WatermarkType.Text, "Metin filigranı"),
-            new EnumOption<WatermarkType>(WatermarkType.Image, "Logo görsel filigranı")
-        };
+            RotationCombo.ItemsSource = tr
+                ? new[]
+                {
+                    new EnumOption<int>(0, "Döndürme yok (0°)"),
+                    new EnumOption<int>(90, "Sağa 90°"),
+                    new EnumOption<int>(180, "180°"),
+                    new EnumOption<int>(270, "Sola 90°")
+                }
+                : new[]
+                {
+                    new EnumOption<int>(0, "No rotation (0°)"),
+                    new EnumOption<int>(90, "Rotate 90° CW"),
+                    new EnumOption<int>(180, "Rotate 180°"),
+                    new EnumOption<int>(270, "Rotate 90° CCW")
+                };
 
-        WatermarkPosCombo.ItemsSource = new[]
-        {
-            new EnumOption<AnchorPosition>(AnchorPosition.TopLeft, "Sol Üst"),
-            new EnumOption<AnchorPosition>(AnchorPosition.TopCenter, "Üst Orta"),
-            new EnumOption<AnchorPosition>(AnchorPosition.TopRight, "Sağ Üst"),
-            new EnumOption<AnchorPosition>(AnchorPosition.MiddleLeft, "Sol Orta"),
-            new EnumOption<AnchorPosition>(AnchorPosition.Center, "Tam Orta"),
-            new EnumOption<AnchorPosition>(AnchorPosition.MiddleRight, "Sağ Orta"),
-            new EnumOption<AnchorPosition>(AnchorPosition.BottomLeft, "Sol Alt"),
-            new EnumOption<AnchorPosition>(AnchorPosition.BottomCenter, "Alt Orta"),
-            new EnumOption<AnchorPosition>(AnchorPosition.BottomRight, "Sağ Alt")
-        };
+            OutputFormatCombo.ItemsSource = tr
+                ? new[]
+                {
+                    new EnumOption<OutputFormat>(OutputFormat.WebP, "WebP (önerilen web formatı)"),
+                    new EnumOption<OutputFormat>(OutputFormat.Avif, "AVIF (en küçük dosya boyutu)"),
+                    new EnumOption<OutputFormat>(OutputFormat.Jpeg, "JPEG"),
+                    new EnumOption<OutputFormat>(OutputFormat.Png, "PNG"),
+                    new EnumOption<OutputFormat>(OutputFormat.SameAsOriginal, "Orijinal formatı koru"),
+                    new EnumOption<OutputFormat>(OutputFormat.Tiff, "TIFF"),
+                    new EnumOption<OutputFormat>(OutputFormat.Bmp, "BMP"),
+                    new EnumOption<OutputFormat>(OutputFormat.Ico, "ICO (256px simge)")
+                }
+                : new[]
+                {
+                    new EnumOption<OutputFormat>(OutputFormat.WebP, "WebP (recommended for web)"),
+                    new EnumOption<OutputFormat>(OutputFormat.Avif, "AVIF (smallest file size)"),
+                    new EnumOption<OutputFormat>(OutputFormat.Jpeg, "JPEG"),
+                    new EnumOption<OutputFormat>(OutputFormat.Png, "PNG"),
+                    new EnumOption<OutputFormat>(OutputFormat.SameAsOriginal, "Keep original format"),
+                    new EnumOption<OutputFormat>(OutputFormat.Tiff, "TIFF"),
+                    new EnumOption<OutputFormat>(OutputFormat.Bmp, "BMP"),
+                    new EnumOption<OutputFormat>(OutputFormat.Ico, "ICO (256px icon)")
+                };
 
-        OutputActionCombo.ItemsSource = new[]
-        {
-            new EnumOption<OutputAction>(OutputAction.SubfolderNextToSource, "Kaynak yanında alt klasöre kaydet"),
-            new EnumOption<OutputAction>(OutputAction.CopyToFolder, "Özel klasöre kaydet"),
-            new EnumOption<OutputAction>(OutputAction.SameFolderWithMask, "Aynı klasöre yeni adla kaydet"),
-            new EnumOption<OutputAction>(OutputAction.OverwriteOriginal, "Orijinal dosyaların üzerine yaz")
-        };
+            WatermarkTypeCombo.ItemsSource = tr
+                ? new[]
+                {
+                    new EnumOption<WatermarkType>(WatermarkType.None, "Filigran kapalı"),
+                    new EnumOption<WatermarkType>(WatermarkType.Text, "Metin filigranı"),
+                    new EnumOption<WatermarkType>(WatermarkType.Image, "Logo görsel filigranı")
+                }
+                : new[]
+                {
+                    new EnumOption<WatermarkType>(WatermarkType.None, "No watermark"),
+                    new EnumOption<WatermarkType>(WatermarkType.Text, "Text watermark"),
+                    new EnumOption<WatermarkType>(WatermarkType.Image, "Image logo watermark")
+                };
 
-        CollisionCombo.ItemsSource = new[]
+            WatermarkPosCombo.ItemsSource = tr
+                ? new[]
+                {
+                    new EnumOption<AnchorPosition>(AnchorPosition.TopLeft, "Sol Üst"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.TopCenter, "Üst Orta"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.TopRight, "Sağ Üst"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.MiddleLeft, "Sol Orta"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.Center, "Tam Orta"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.MiddleRight, "Sağ Orta"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.BottomLeft, "Sol Alt"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.BottomCenter, "Alt Orta"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.BottomRight, "Sağ Alt")
+                }
+                : new[]
+                {
+                    new EnumOption<AnchorPosition>(AnchorPosition.TopLeft, "Top Left"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.TopCenter, "Top Center"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.TopRight, "Top Right"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.MiddleLeft, "Middle Left"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.Center, "Center"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.MiddleRight, "Middle Right"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.BottomLeft, "Bottom Left"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.BottomCenter, "Bottom Center"),
+                    new EnumOption<AnchorPosition>(AnchorPosition.BottomRight, "Bottom Right")
+                };
+
+            OutputActionCombo.ItemsSource = tr
+                ? new[]
+                {
+                    new EnumOption<OutputAction>(OutputAction.SubfolderNextToSource, "Kaynak yanında alt klasöre kaydet"),
+                    new EnumOption<OutputAction>(OutputAction.CopyToFolder, "Özel klasöre kaydet"),
+                    new EnumOption<OutputAction>(OutputAction.SameFolderWithMask, "Aynı klasöre yeni adla kaydet"),
+                    new EnumOption<OutputAction>(OutputAction.OverwriteOriginal, "Orijinal dosyaların üzerine yaz")
+                }
+                : new[]
+                {
+                    new EnumOption<OutputAction>(OutputAction.SubfolderNextToSource, "Save to subfolder next to source"),
+                    new EnumOption<OutputAction>(OutputAction.CopyToFolder, "Copy to custom folder"),
+                    new EnumOption<OutputAction>(OutputAction.SameFolderWithMask, "Save to same folder with mask"),
+                    new EnumOption<OutputAction>(OutputAction.OverwriteOriginal, "Overwrite original files")
+                };
+
+            CollisionCombo.ItemsSource = tr
+                ? new[]
+                {
+                    new EnumOption<CollisionMode>(CollisionMode.AutoNumber, "Numara ekle (_1, _2)"),
+                    new EnumOption<CollisionMode>(CollisionMode.Overwrite, "Üzerine yaz"),
+                    new EnumOption<CollisionMode>(CollisionMode.Skip, "Atla")
+                }
+                : new[]
+                {
+                    new EnumOption<CollisionMode>(CollisionMode.AutoNumber, "Auto-number (_1, _2)"),
+                    new EnumOption<CollisionMode>(CollisionMode.Overwrite, "Overwrite"),
+                    new EnumOption<CollisionMode>(CollisionMode.Skip, "Skip")
+                };
+
+            if (preserveSelection)
+            {
+                SelectEnum(ResizeModeCombo, prevResize);
+                SelectEnum(SizeUnitCombo, prevUnit);
+                SelectEnum(PadBgModeCombo, prevPadBg);
+                SelectEnum(FilterCombo, prevFilter);
+                SelectEnum(RotationCombo, prevRot);
+                SelectEnum(OutputFormatCombo, prevFmt);
+                SelectEnum(WatermarkTypeCombo, prevWmType);
+                SelectEnum(WatermarkPosCombo, prevWmPos);
+                SelectEnum(OutputActionCombo, prevOutAct);
+                SelectEnum(CollisionCombo, prevColl);
+            }
+        }
+        finally
         {
-            new EnumOption<CollisionMode>(CollisionMode.AutoNumber, "Numara ekle (_1, _2)"),
-            new EnumOption<CollisionMode>(CollisionMode.Overwrite, "Üzerine yaz"),
-            new EnumOption<CollisionMode>(CollisionMode.Skip, "Atla")
-        };
+            _isLoadingUi = wasLoading;
+        }
     }
 
     private void LoadProfilesAndApplyDefault()
@@ -184,7 +322,7 @@ public partial class MainWindow : Window
             PadCustomHexBox.Text = o.PadCustomHex;
             UpdatePadSwatch(o.PadCustomHex);
             PadMarginSlider.Value = o.PadMarginPercent;
-            PadMarginLabel.Text = $"%{(int)Math.Round(o.PadMarginPercent)}";
+            PadMarginLabel.Text = FormatPercent((int)Math.Round(o.PadMarginPercent));
 
             SelectEnum(FilterCombo, o.Filter);
             SelectEnum(RotationCombo, o.RotationDegrees);
@@ -211,9 +349,9 @@ public partial class MainWindow : Window
             WatermarkImageBox.Text = o.WatermarkImagePath;
             SelectEnum(WatermarkPosCombo, o.WatermarkPosition);
             WatermarkOpacitySlider.Value = o.WatermarkOpacity;
-            WatermarkOpacityLabel.Text = $"%{o.WatermarkOpacity}";
+            WatermarkOpacityLabel.Text = FormatPercent(o.WatermarkOpacity);
             WatermarkScaleSlider.Value = o.WatermarkScalePercent;
-            WatermarkScaleLabel.Text = $"%{o.WatermarkScalePercent}";
+            WatermarkScaleLabel.Text = FormatPercent(o.WatermarkScalePercent);
             WatermarkMarginBox.Text = o.WatermarkMarginPx.ToString();
 
             SelectEnum(OutputActionCombo, o.OutputAction);
@@ -238,9 +376,10 @@ public partial class MainWindow : Window
 
     private ProcessingOptions ReadOptionsFromUi()
     {
+        bool tr = Loc.IsTurkish;
         return new ProcessingOptions
         {
-            ProfileName = (ProfileCombo.SelectedItem as ProcessingOptions)?.ProfileName ?? "Özel",
+            ProfileName = (ProfileCombo.SelectedItem as ProcessingOptions)?.ProfileName ?? (tr ? "Özel" : "Custom"),
             ResizeMode = GetEnum(ResizeModeCombo, ImgResizeMode.Fit),
             Width = ParseInt(WidthBox.Text, 2000, 1, 16384),
             Height = ParseInt(HeightBox.Text, 2000, 1, 16384),
@@ -274,7 +413,7 @@ public partial class MainWindow : Window
             WatermarkScalePercent = (int)Math.Round(WatermarkScaleSlider.Value),
             WatermarkMarginPx = ParseInt(WatermarkMarginBox.Text, 24, 0, 1000),
             OutputAction = GetEnum(OutputActionCombo, OutputAction.SubfolderNextToSource),
-            SubfolderName = string.IsNullOrWhiteSpace(SubfolderBox.Text) ? "cikti" : SubfolderBox.Text.Trim(),
+            SubfolderName = string.IsNullOrWhiteSpace(SubfolderBox.Text) ? "output" : SubfolderBox.Text.Trim(),
             DestinationFolder = DestFolderBox.Text.Trim(),
             PreserveFolderStructure = PreserveTreeCheck.IsChecked == true,
             FilenameMask = string.IsNullOrWhiteSpace(MaskBox.Text) ? "%F" : MaskBox.Text.Trim(),
@@ -320,12 +459,14 @@ public partial class MainWindow : Window
 
     private void UpdateMaskPreview()
     {
+        bool tr = Loc.IsTurkish;
         var format = GetEnum(OutputFormatCombo, OutputFormat.WebP);
-        var ext = ImageProcessor.GetExtensionForFormat(format, "urun_gorseli.jpg");
+        var sample = tr ? "urun_gorseli.jpg" : "product_image.jpg";
+        var ext = ImageProcessor.GetExtensionForFormat(format, sample);
         var w = ParseInt(WidthBox.Text, 2000, 1, 16384);
         var h = ParseInt(HeightBox.Text, 2000, 1, 16384);
-        var name = FilenameMaskFormatter.FormatBaseName(MaskBox.Text, "urun_gorseli.jpg", w, h, ext, 1);
-        MaskPreviewLabel.Text = $"Örnek: {name}{ext}";
+        var name = FilenameMaskFormatter.FormatBaseName(MaskBox.Text, sample, w, h, ext, 1);
+        MaskPreviewLabel.Text = tr ? $"Örnek: {name}{ext}" : $"Example: {name}{ext}";
     }
 
     private void UpdatePadSwatch(string hex)
@@ -337,11 +478,10 @@ public partial class MainWindow : Window
             var color = (Color)ColorConverter.ConvertFromString(clean);
             PadColorSwatch.Background = new SolidColorBrush(color);
         }
-        catch
-        {
-            // Leave previous swatch color while user types
-        }
+        catch { }
     }
+
+    private static string FormatPercent(int value) => Loc.IsTurkish ? $"%{value}" : $"{value}%";
 
     // ============ FILE QUEUE MANAGEMENT ============
 
@@ -397,9 +537,10 @@ public partial class MainWindow : Window
             QueueListView.SelectedIndex = 0;
         }
 
-        SummaryLabel.Text = $"{_queue.Count} görsel kuyrukta. Ayarları kontrol edip İşlemi Başlat düğmesine basın.";
+        SummaryLabel.Text = Loc.IsTurkish
+            ? $"{_queue.Count} görsel kuyrukta. Ayarları kontrol edip İşlemi Başlat düğmesine basın."
+            : $"{_queue.Count} images queued. Check your settings and click Start.";
 
-        // Load thumbnails, dimensions, and metadata/AI scan asynchronously
         Task.Run(() =>
         {
             Parallel.ForEach(added, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Math.Min(4, Environment.ProcessorCount)) }, item =>
@@ -415,11 +556,13 @@ public partial class MainWindow : Window
                         item.Width = dims.Width;
                         item.Height = dims.Height;
                         item.MetadataReport = report;
+                        item.MetadataBadge = report.GetSummaryBadge(Loc.IsTurkish);
                         item.Thumbnail = thumb;
 
                         if (ReferenceEquals(QueueListView.SelectedItem, item))
                         {
-                            DisplayMetadataReport(report, "Kaynak İncelemesi");
+                            _inspectorContext = "source";
+                            DisplayMetadataReport(report, Loc.Get("Str_InspectorSource"));
                             SchedulePreview();
                         }
                     });
@@ -428,8 +571,8 @@ public partial class MainWindow : Window
                 {
                     Dispatcher.Invoke(() =>
                     {
-                        item.MetadataBadge = "Okunamadı";
-                        item.Status = "Hata";
+                        item.MetadataBadge = Loc.IsTurkish ? "Okunamadı" : "Error";
+                        item.Status = Loc.IsTurkish ? "Hata" : "Error";
                     });
                 }
             });
@@ -445,7 +588,9 @@ public partial class MainWindow : Window
             FilePath = fullPath,
             RootSourceFolder = rootFolder,
             FileBytes = bytes,
-            SizeText = QueueItem.FormatBytes(bytes)
+            SizeText = QueueItem.FormatBytes(bytes),
+            MetadataBadge = Loc.IsTurkish ? "Taranıyor..." : "Scanning...",
+            Status = Loc.IsTurkish ? "Bekliyor" : "Pending"
         };
     }
 
@@ -494,6 +639,7 @@ public partial class MainWindow : Window
         if (selected is null || !File.Exists(selected.FilePath))
         {
             PreviewImage.Source = null;
+            PreviewPlaceholder.Text = Loc.Get("Str_PreviewPlaceholder");
             PreviewPlaceholder.Visibility = Visibility.Visible;
             PreviewMetaLabel.Text = "";
             return;
@@ -532,7 +678,7 @@ public partial class MainWindow : Window
             {
                 Dispatcher.Invoke(() =>
                 {
-                    PreviewPlaceholder.Text = "Önizleme oluşturulamadı";
+                    PreviewPlaceholder.Text = Loc.Get("Str_PreviewError");
                     PreviewPlaceholder.Visibility = Visibility.Visible;
                 });
             }
@@ -541,14 +687,14 @@ public partial class MainWindow : Window
 
     private void DisplayMetadataReport(MetadataReport? report, string headerSuffix)
     {
-        InspectorTitle.Text = $"EXIF ve AI İzi · {headerSuffix}";
+        InspectorTitle.Text = $"{Loc.Get("Str_InspectorPrefix")} · {headerSuffix}";
         InspectorPanel.Children.Clear();
 
         if (report is null)
         {
             InspectorPanel.Children.Add(new TextBlock
             {
-                Text = "Taranıyor...",
+                Text = Loc.Get("Str_InspectorScanning"),
                 FontSize = 11.5,
                 Foreground = (Brush)FindResource("TextSecondaryBrush")
             });
@@ -564,7 +710,7 @@ public partial class MainWindow : Window
                 Padding = new Thickness(10, 8, 10, 8),
                 Child = new TextBlock
                 {
-                    Text = "Bu dosyada EXIF, GPS, XMP, IPTC, PNG metin chunk'ı, AI etiketi veya C2PA izi tespit edilmedi.",
+                    Text = Loc.Get("Str_InspectorClean"),
                     Foreground = (Brush)FindResource("BadgeCleanFgBrush"),
                     FontSize = 12,
                     FontWeight = FontWeights.SemiBold,
@@ -630,18 +776,23 @@ public partial class MainWindow : Window
 
     private async void StartBatchBtn_Click(object sender, RoutedEventArgs e)
     {
+        bool tr = Loc.IsTurkish;
+
         if (_isProcessing)
         {
             _batchCts?.Cancel();
             StartBatchBtn.IsEnabled = false;
-            StartBatchBtn.Content = "İptal ediliyor...";
+            StartBatchBtn.Content = Loc.Get("Str_Cancelling");
             return;
         }
 
         if (_queue.Count == 0)
         {
-            MessageBox.Show("İşleme başlamak için önce en az bir görsel ekleyin.", "Kimg Resizer",
-                MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(
+                tr ? "İşleme başlamak için önce en az bir görsel ekleyin." : "Please add at least one image before starting.",
+                "Kimg Resizer",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
             return;
         }
 
@@ -649,8 +800,9 @@ public partial class MainWindow : Window
         if (options.OutputAction == OutputAction.OverwriteOriginal)
         {
             var confirm = MessageBox.Show(
-                "Orijinal dosyaların üzerine yazma seçeneği aktif. Devam etmek istiyor musunuz?",
-                "Üzerine Yazma Onayı",
+                tr ? "Orijinal dosyaların üzerine yazma seçeneği aktif. Devam etmek istiyor musunuz?"
+                   : "Overwrite original files is enabled. Do you want to continue?",
+                tr ? "Üzerine Yazma Onayı" : "Confirm Overwrite",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
             if (confirm != MessageBoxResult.Yes) return;
@@ -660,14 +812,14 @@ public partial class MainWindow : Window
         _batchCts = new CancellationTokenSource();
         var token = _batchCts.Token;
 
-        StartBatchBtn.Content = "İptal Et";
+        StartBatchBtn.Content = Loc.Get("Str_Cancel");
         BatchProgressBar.Value = 0;
         BatchProgressBar.Maximum = _queue.Count;
 
         var items = _queue.ToList();
         foreach (var item in items)
         {
-            item.Status = "Bekliyor";
+            item.Status = tr ? "Bekliyor" : "Pending";
         }
 
         int done = 0;
@@ -692,7 +844,7 @@ public partial class MainWindow : Window
                 Parallel.For(0, items.Count, po, i =>
                 {
                     var item = items[i];
-                    Dispatcher.Invoke(() => item.Status = "İşleniyor...");
+                    Dispatcher.Invoke(() => item.Status = Loc.IsTurkish ? "İşleniyor..." : "Processing...");
 
                     var result = ImageProcessor.ProcessFile(item.FilePath, item.RootSourceFolder, i + 1, options, token);
 
@@ -718,41 +870,44 @@ public partial class MainWindow : Window
 
                     Dispatcher.Invoke(() =>
                     {
+                        bool isTr = Loc.IsTurkish;
                         BatchProgressBar.Value = currentDone;
                         if (result.Skipped)
                         {
-                            item.Status = "Atlandı";
+                            item.Status = isTr ? "Atlandı" : "Skipped";
                             item.LastOutputPath = result.OutputPath;
                         }
                         else if (result.Success)
                         {
                             item.LastOutputPath = result.OutputPath;
                             item.OutputBytes = result.OutputBytes;
-                            item.Status = $"Tamam ({QueueItem.FormatBytes(result.OutputBytes)})";
+                            item.Status = isTr
+                                ? $"Tamam ({QueueItem.FormatBytes(result.OutputBytes)})"
+                                : $"Done ({QueueItem.FormatBytes(result.OutputBytes)})";
                         }
                         else
                         {
-                            item.Status = $"Hata: {result.ErrorMessage}";
+                            item.Status = isTr ? $"Hata: {result.ErrorMessage}" : $"Error: {result.ErrorMessage}";
                         }
 
-                        SummaryLabel.Text = $"{currentDone}/{items.Count} işlendi...";
+                        SummaryLabel.Text = isTr
+                            ? $"{currentDone}/{items.Count} işlendi..."
+                            : $"{currentDone}/{items.Count} processed...";
                     });
                 });
             }
-            catch (OperationCanceledException)
-            {
-                // Clean cancellation
-            }
+            catch (OperationCanceledException) { }
         });
 
         sw.Stop();
         bool wasCancelled = token.IsCancellationRequested;
+        tr = Loc.IsTurkish;
 
         _isProcessing = false;
         _batchCts?.Dispose();
         _batchCts = null;
 
-        StartBatchBtn.Content = "İşlemi Başlat";
+        StartBatchBtn.Content = Loc.Get("Str_Start");
         StartBatchBtn.IsEnabled = true;
 
         if (!string.IsNullOrWhiteSpace(firstOutDir))
@@ -777,15 +932,15 @@ public partial class MainWindow : Window
         };
 
         string savingsText = okCount > 0 && totalBefore > 0
-            ? $" · {BatchSummaryStats.FormatBytes(totalBefore)} → {BatchSummaryStats.FormatBytes(totalAfter)} · {stats.GetSummaryMessage()}"
+            ? $" · {BatchSummaryStats.FormatBytes(totalBefore)} → {BatchSummaryStats.FormatBytes(totalAfter)} · {stats.GetSummaryMessage(tr)}"
             : "";
 
         SummaryLabel.Text = wasCancelled
-            ? $"İptal edildi. {okCount} tamamlandı, {errCount} hata."
-            : $"Bitti: {okCount} tamamlandı" +
-              (skipCount > 0 ? $", {skipCount} atlandı" : "") +
-              (errCount > 0 ? $", {errCount} hata" : "") +
-              savingsText;
+            ? (tr ? $"İptal edildi. {okCount} tamamlandı, {errCount} hata." : $"Cancelled. {okCount} completed, {errCount} failed.")
+            : (tr
+                ? $"Bitti: {okCount} tamamlandı" + (skipCount > 0 ? $", {skipCount} atlandı" : "") + (errCount > 0 ? $", {errCount} hata" : "")
+                : $"Done: {okCount} completed" + (skipCount > 0 ? $", {skipCount} skipped" : "") + (errCount > 0 ? $", {errCount} failed" : ""))
+              + savingsText;
 
         if (okCount > 0 || errCount > 0 || skipCount > 0)
         {
@@ -794,15 +949,139 @@ public partial class MainWindow : Window
         }
     }
 
+    // ============ LANGUAGE & THEME ============
+
+    private void LangToggleBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var nextLang = Loc.IsTurkish ? "en" : "tr";
+        _settings.Language = nextLang;
+        _settingsManager.Save(_settings);
+
+        Loc.ApplyLanguage(nextLang);
+        RefreshLocalizedDynamicUi();
+    }
+
+    private void ThemeToggleBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _isDarkTheme = !_isDarkTheme;
+        _settings.IsDarkTheme = _isDarkTheme;
+        _settingsManager.Save(_settings);
+
+        ((App)Application.Current).SwitchTheme(_isDarkTheme);
+        DwmHelper.ApplyWindowTheme(this, _isDarkTheme);
+        UpdateHeaderButtonsState();
+    }
+
+    private void UpdateHeaderButtonsState()
+    {
+        LangToggleBtn.Content = Loc.IsTurkish ? "TR" : "EN";
+        ThemeToggleBtn.Content = _isDarkTheme ? Loc.Get("Str_LightTheme") : Loc.Get("Str_DarkTheme");
+        ShellToggleBtn.Content = ShellIntegrationService.IsRegistered()
+            ? Loc.Get("Str_ShellOn")
+            : Loc.Get("Str_ShellOff");
+        MaximizeBtn.ToolTip = WindowState == WindowState.Maximized
+            ? Loc.Get("Str_WinRestore")
+            : Loc.Get("Str_WinMaximize");
+    }
+
+    private void UpdateColumnHeaders()
+    {
+        ColHeaderName.Content = FormatHeaderLabel(Loc.Get("Str_ColFileName"), "FileName");
+        ColHeaderDimensions.Content = FormatHeaderLabel(Loc.Get("Str_ColDimensions"), "Dimensions");
+        ColHeaderSize.Content = FormatHeaderLabel(Loc.Get("Str_ColSize"), "FileBytes");
+        ColHeaderMetadata.Content = FormatHeaderLabel(Loc.Get("Str_ColMetadata"), "Metadata");
+        ColHeaderStatus.Content = FormatHeaderLabel(Loc.Get("Str_ColStatus"), "Status");
+    }
+
+    private string FormatHeaderLabel(string baseText, string key)
+    {
+        if (string.Equals(_sortColumn, key, StringComparison.Ordinal))
+        {
+            return $"{baseText} {(_sortDescending ? "▼" : "▲")}";
+        }
+        return baseText;
+    }
+
+    private void RefreshLocalizedDynamicUi()
+    {
+        bool tr = Loc.IsTurkish;
+        UpdateHeaderButtonsState();
+        PopulateEnumCombos(preserveSelection: true);
+        UpdateColumnHeaders();
+        UpdateMaskPreview();
+
+        PadMarginLabel.Text = FormatPercent((int)Math.Round(PadMarginSlider.Value));
+        WatermarkOpacityLabel.Text = FormatPercent((int)Math.Round(WatermarkOpacitySlider.Value));
+        WatermarkScaleLabel.Text = FormatPercent((int)Math.Round(WatermarkScaleSlider.Value));
+
+        StartBatchBtn.Content = _isProcessing ? Loc.Get("Str_Cancel") : Loc.Get("Str_Start");
+
+        if (_queue.Count == 0)
+        {
+            SummaryLabel.Text = Loc.Get("Str_Ready");
+            PreviewPlaceholder.Text = Loc.Get("Str_PreviewPlaceholder");
+        }
+
+        foreach (var item in _queue)
+        {
+            if (item.MetadataReport is not null)
+            {
+                item.MetadataBadge = item.MetadataReport.GetSummaryBadge(tr);
+            }
+            if (item.Status is "Bekliyor" or "Pending")
+            {
+                item.Status = tr ? "Bekliyor" : "Pending";
+            }
+            else if (item.Status is "Atlandı" or "Skipped")
+            {
+                item.Status = tr ? "Atlandı" : "Skipped";
+            }
+            else if (item.Status.StartsWith("Tamam (", StringComparison.Ordinal) || item.Status.StartsWith("Done (", StringComparison.Ordinal))
+            {
+                item.Status = tr
+                    ? $"Tamam ({QueueItem.FormatBytes(item.OutputBytes)})"
+                    : $"Done ({QueueItem.FormatBytes(item.OutputBytes)})";
+            }
+        }
+
+        var selected = QueueListView.SelectedItem as QueueItem;
+        if (selected is not null)
+        {
+            if (_inspectorContext == "verify" && selected.LastOutputPath is not null && File.Exists(selected.LastOutputPath))
+            {
+                DisplayMetadataReport(MetadataInspector.Inspect(selected.LastOutputPath, deepProfileRead: true), Loc.Get("Str_InspectorVerify"));
+            }
+            else
+            {
+                DisplayMetadataReport(selected.MetadataReport, Loc.Get("Str_InspectorSource"));
+            }
+        }
+        else
+        {
+            InspectorTitle.Text = $"{Loc.Get("Str_InspectorPrefix")} · {Loc.Get("Str_InspectorSource")}";
+            InspectorPanel.Children.Clear();
+            InspectorPanel.Children.Add(new TextBlock
+            {
+                Text = Loc.Get("Str_InspectorHint"),
+                FontSize = 11.5,
+                Foreground = (Brush)FindResource("TextSecondaryBrush"),
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
+    }
+
     // ============ UI EVENTS ============
 
     private void AddFilesBtn_Click(object sender, RoutedEventArgs e)
     {
+        bool tr = Loc.IsTurkish;
         var dlg = new OpenFileDialog
         {
-            Title = "Görselleri Seç",
+            Title = tr ? "Görselleri Seç" : "Select Images",
             Multiselect = true,
-            Filter = "Görsel Dosyaları|*.jpg;*.jpeg;*.png;*.webp;*.avif;*.bmp;*.tif;*.tiff;*.gif;*.heic;*.heif;*.ico;*.jfif|Tüm Dosyalar|*.*"
+            Filter = tr
+                ? "Görsel Dosyaları|*.jpg;*.jpeg;*.png;*.webp;*.avif;*.bmp;*.tif;*.tiff;*.gif;*.heic;*.heif;*.ico;*.jfif|Tüm Dosyalar|*.*"
+                : "Image Files|*.jpg;*.jpeg;*.png;*.webp;*.avif;*.bmp;*.tif;*.tiff;*.gif;*.heic;*.heif;*.ico;*.jfif|All Files|*.*"
         };
         if (dlg.ShowDialog(this) == true)
         {
@@ -812,9 +1091,10 @@ public partial class MainWindow : Window
 
     private void AddFolderBtn_Click(object sender, RoutedEventArgs e)
     {
+        bool tr = Loc.IsTurkish;
         var dlg = new OpenFolderDialog
         {
-            Title = "Görsel Klasörünü Seç",
+            Title = tr ? "Görsel Klasörünü Seç" : "Select Image Folder",
             Multiselect = true
         };
         if (dlg.ShowDialog(this) == true)
@@ -838,12 +1118,20 @@ public partial class MainWindow : Window
     {
         _queue.Clear();
         PreviewImage.Source = null;
+        PreviewPlaceholder.Text = Loc.Get("Str_PreviewPlaceholder");
         PreviewPlaceholder.Visibility = Visibility.Visible;
         PreviewMetaLabel.Text = "";
         InspectorPanel.Children.Clear();
+        InspectorPanel.Children.Add(new TextBlock
+        {
+            Text = Loc.Get("Str_InspectorHint"),
+            FontSize = 11.5,
+            Foreground = (Brush)FindResource("TextSecondaryBrush"),
+            TextWrapping = TextWrapping.Wrap
+        });
         VerifyOutputBtn.IsEnabled = false;
         UpdateEmptyHint();
-        SummaryLabel.Text = "Liste temizlendi.";
+        SummaryLabel.Text = Loc.IsTurkish ? "Liste temizlendi." : "Queue cleared.";
     }
 
     private void Window_DragOver(object sender, DragEventArgs e)
@@ -945,15 +1233,10 @@ public partial class MainWindow : Window
         {
             _sortColumn = sortKey;
             _sortDescending = sortKey is "FileBytes" or "Dimensions" or "Metadata";
-            if (_lastSortHeader is not null && _lastSortBaseLabel is not null)
-            {
-                _lastSortHeader.Content = _lastSortBaseLabel;
-            }
             _lastSortHeader = header;
-            _lastSortBaseLabel = (header.Content?.ToString() ?? "").TrimEnd(' ', '▲', '▼');
         }
 
-        header.Content = $"{_lastSortBaseLabel} {(_sortDescending ? "▼" : "▲")}";
+        UpdateColumnHeaders();
         ApplyQueueSort(sortKey, _sortDescending);
     }
 
@@ -1001,7 +1284,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        DisplayMetadataReport(item.MetadataReport, "Kaynak");
+        _inspectorContext = "source";
+        DisplayMetadataReport(item.MetadataReport, Loc.Get("Str_InspectorSource"));
         VerifyOutputBtn.IsEnabled = !string.IsNullOrWhiteSpace(item.LastOutputPath) && File.Exists(item.LastOutputPath);
         SchedulePreview();
     }
@@ -1011,8 +1295,9 @@ public partial class MainWindow : Window
         var item = QueueListView.SelectedItem as QueueItem;
         if (item?.LastOutputPath is null || !File.Exists(item.LastOutputPath)) return;
 
+        _inspectorContext = "verify";
         var report = MetadataInspector.Inspect(item.LastOutputPath, deepProfileRead: true);
-        DisplayMetadataReport(report, "Çıktı Doğrulaması");
+        DisplayMetadataReport(report, Loc.Get("Str_InspectorVerify"));
     }
 
     private void ProfileCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1027,24 +1312,26 @@ public partial class MainWindow : Window
 
     private void SaveProfileBtn_Click(object sender, RoutedEventArgs e)
     {
+        bool tr = Loc.IsTurkish;
         var current = ReadOptionsFromUi();
-        var defaultName = current.ProfileName == "Varsayılan" || string.IsNullOrWhiteSpace(current.ProfileName)
-            ? "Yeni Profil"
+        var defaultName = current.ProfileName is "Varsayılan" or "Custom" or "Özel" || string.IsNullOrWhiteSpace(current.ProfileName)
+            ? (tr ? "Yeni Profil" : "New Profile")
             : current.ProfileName;
 
-        var name = PromptDialog.Show(this, "Profili Kaydet", "Profil adını girin:", defaultName, _isDarkTheme);
+        var name = PromptDialog.Show(
+            this,
+            tr ? "Profili Kaydet" : "Save Profile",
+            tr ? "Profil adını girin:" : "Enter profile name:",
+            defaultName,
+            tr ? "Kaydet" : "Save",
+            tr ? "İptal" : "Cancel",
+            _isDarkTheme);
         if (string.IsNullOrWhiteSpace(name)) return;
 
         current.ProfileName = name.Trim();
         var existingIndex = _profiles.FindIndex(p => string.Equals(p.ProfileName, current.ProfileName, StringComparison.OrdinalIgnoreCase));
-        if (existingIndex >= 0)
-        {
-            _profiles[existingIndex] = current;
-        }
-        else
-        {
-            _profiles.Add(current);
-        }
+        if (existingIndex >= 0) _profiles[existingIndex] = current;
+        else _profiles.Add(current);
 
         _profileManager.SaveProfiles(_profiles);
         _isLoadingUi = true;
@@ -1053,15 +1340,20 @@ public partial class MainWindow : Window
         ProfileCombo.SelectedItem = existingIndex >= 0 ? _profiles[existingIndex] : current;
         _isLoadingUi = false;
 
-        SummaryLabel.Text = $"Profil kaydedildi: {current.ProfileName}";
+        SummaryLabel.Text = tr ? $"Profil kaydedildi: {current.ProfileName}" : $"Profile saved: {current.ProfileName}";
     }
 
     private void DeleteProfileBtn_Click(object sender, RoutedEventArgs e)
     {
+        bool tr = Loc.IsTurkish;
         if (ProfileCombo.SelectedItem is not ProcessingOptions p) return;
         if (_profiles.Count <= 1)
         {
-            MessageBox.Show("En az bir profil kalmalıdır.", "Kimg Resizer", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(
+                tr ? "En az bir profil kalmalıdır." : "At least one profile must remain.",
+                "Kimg Resizer",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
             return;
         }
 
@@ -1077,63 +1369,49 @@ public partial class MainWindow : Window
 
     private void ShellToggleBtn_Click(object sender, RoutedEventArgs e)
     {
+        bool tr = Loc.IsTurkish;
         try
         {
             if (ShellIntegrationService.IsRegistered())
             {
                 ShellIntegrationService.Unregister();
-                SummaryLabel.Text = "Windows sağ tık menüsü kaydı kaldırıldı.";
+                SummaryLabel.Text = tr ? "Windows sağ tık menüsü kaydı kaldırıldı." : "Removed from Windows context menu.";
             }
             else
             {
                 var exePath = Process.GetCurrentProcess().MainModule?.FileName;
                 if (string.IsNullOrWhiteSpace(exePath))
                 {
-                    MessageBox.Show("Çalıştırılabilir dosya yolu alınamadı.", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(
+                        tr ? "Çalıştırılabilir dosya yolu alınamadı." : "Could not determine executable path.",
+                        tr ? "Hata" : "Error",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
                     return;
                 }
                 ShellIntegrationService.Register(exePath);
-                SummaryLabel.Text = "Windows sağ tık menüsüne eklendi.";
+                SummaryLabel.Text = tr ? "Windows sağ tık menüsüne eklendi." : "Added to Windows context menu.";
             }
-            UpdateShellButtonState();
+            UpdateHeaderButtonsState();
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Sağ tık menüsü güncellenemedi: {ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(
+                tr ? $"Sağ tık menüsü güncellenemedi: {ex.Message}" : $"Failed to update context menu: {ex.Message}",
+                tr ? "Hata" : "Error",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
         }
     }
 
-    private void UpdateShellButtonState()
-    {
-        ShellToggleBtn.Content = ShellIntegrationService.IsRegistered()
-            ? "Sağ Tık: Açık"
-            : "Sağ Tık: Kapalı";
-    }
-
-    private void ThemeToggleBtn_Click(object sender, RoutedEventArgs e)
-    {
-        _isDarkTheme = !_isDarkTheme;
-        ((App)Application.Current).SwitchTheme(_isDarkTheme);
-        DwmHelper.ApplyWindowTheme(this, _isDarkTheme);
-        ThemeToggleBtn.Content = _isDarkTheme ? "Açık Tema" : "Koyu Tema";
-    }
-
-    private void MinimizeBtn_Click(object sender, RoutedEventArgs e)
-    {
-        WindowState = WindowState.Minimized;
-    }
+    private void MinimizeBtn_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
     private void MaximizeBtn_Click(object sender, RoutedEventArgs e)
     {
-        WindowState = WindowState == WindowState.Maximized
-            ? WindowState.Normal
-            : WindowState.Maximized;
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 
-    private void CloseBtn_Click(object sender, RoutedEventArgs e)
-    {
-        Close();
-    }
+    private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
 
     private void Window_StateChanged(object sender, EventArgs e)
     {
@@ -1142,14 +1420,14 @@ public partial class MainWindow : Window
             RootChromeBorder.Padding = new Thickness(7);
             RootChromeBorder.BorderThickness = new Thickness(0);
             MaximizeIconPath.Data = Geometry.Parse("M 2.5,0.5 L 9.5,0.5 L 9.5,7.5 M 0.5,2.5 L 7.5,2.5 L 7.5,9.5 L 0.5,9.5 Z");
-            MaximizeBtn.ToolTip = "Önceki Boyut";
+            MaximizeBtn.ToolTip = Loc.Get("Str_WinRestore");
         }
         else
         {
             RootChromeBorder.Padding = new Thickness(0);
             RootChromeBorder.BorderThickness = new Thickness(1);
             MaximizeIconPath.Data = Geometry.Parse("M 0.5,0.5 L 9.5,0.5 L 9.5,9.5 L 0.5,9.5 Z");
-            MaximizeBtn.ToolTip = "Ekranı Kapla";
+            MaximizeBtn.ToolTip = Loc.Get("Str_WinMaximize");
         }
     }
 
@@ -1160,10 +1438,11 @@ public partial class MainWindow : Window
 
     private void PickWatermarkBtn_Click(object sender, RoutedEventArgs e)
     {
+        bool tr = Loc.IsTurkish;
         var dlg = new OpenFileDialog
         {
-            Title = "Filigran Logo Görselini Seç",
-            Filter = "Görseller|*.png;*.webp;*.jpg;*.jpeg"
+            Title = tr ? "Filigran Logo Görselini Seç" : "Select Watermark Logo Image",
+            Filter = tr ? "Görseller|*.png;*.webp;*.jpg;*.jpeg" : "Images|*.png;*.webp;*.jpg;*.jpeg"
         };
         if (dlg.ShowDialog(this) == true)
         {
@@ -1173,7 +1452,7 @@ public partial class MainWindow : Window
 
     private void PickDestFolderBtn_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Hedef Klasörü Seç" };
+        var dlg = new OpenFolderDialog { Title = Loc.IsTurkish ? "Hedef Klasörü Seç" : "Select Destination Folder" };
         if (dlg.ShowDialog(this) == true)
         {
             DestFolderBox.Text = dlg.FolderName;
@@ -1184,11 +1463,7 @@ public partial class MainWindow : Window
     {
         if (!string.IsNullOrWhiteSpace(_lastOutputDirectory) && Directory.Exists(_lastOutputDirectory))
         {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = _lastOutputDirectory,
-                UseShellExecute = true
-            });
+            Process.Start(new ProcessStartInfo { FileName = _lastOutputDirectory, UseShellExecute = true });
         }
     }
 
@@ -1225,7 +1500,7 @@ public partial class MainWindow : Window
     private void PadMarginSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (PadMarginLabel is null) return;
-        PadMarginLabel.Text = $"%{(int)Math.Round(e.NewValue)}";
+        PadMarginLabel.Text = FormatPercent((int)Math.Round(e.NewValue));
         if (!_isLoadingUi) SchedulePreview();
     }
 
@@ -1238,9 +1513,9 @@ public partial class MainWindow : Window
     private void WatermarkSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (WatermarkOpacityLabel is not null)
-            WatermarkOpacityLabel.Text = $"%{(int)Math.Round(WatermarkOpacitySlider.Value)}";
+            WatermarkOpacityLabel.Text = FormatPercent((int)Math.Round(WatermarkOpacitySlider.Value));
         if (WatermarkScaleLabel is not null)
-            WatermarkScaleLabel.Text = $"%{(int)Math.Round(WatermarkScaleSlider.Value)}";
+            WatermarkScaleLabel.Text = FormatPercent((int)Math.Round(WatermarkScaleSlider.Value));
         if (!_isLoadingUi) SchedulePreview();
     }
 
@@ -1273,7 +1548,7 @@ internal sealed class PromptDialog : Window
 {
     private readonly TextBox _input;
 
-    private PromptDialog(Window owner, string title, string prompt, string defaultValue, bool isDark)
+    private PromptDialog(Window owner, string title, string prompt, string defaultValue, string okLabel, string cancelLabel, bool isDark)
     {
         Owner = owner;
         Title = title;
@@ -1307,7 +1582,7 @@ internal sealed class PromptDialog : Window
         var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var cancel = new Button
         {
-            Content = "İptal",
+            Content = cancelLabel,
             Style = (Style)owner.FindResource("AppButton"),
             Padding = new Thickness(16, 7, 16, 7),
             Margin = new Thickness(0, 0, 10, 0),
@@ -1315,7 +1590,7 @@ internal sealed class PromptDialog : Window
         };
         var ok = new Button
         {
-            Content = "Kaydet",
+            Content = okLabel,
             Style = (Style)owner.FindResource("PrimaryButton"),
             Padding = new Thickness(16, 7, 16, 7),
             IsDefault = true
@@ -1330,9 +1605,9 @@ internal sealed class PromptDialog : Window
         Loaded += (_, _) => { _input.Focus(); _input.SelectAll(); };
     }
 
-    public static string? Show(Window owner, string title, string prompt, string defaultValue, bool isDark)
+    public static string? Show(Window owner, string title, string prompt, string defaultValue, string okLabel, string cancelLabel, bool isDark)
     {
-        var dlg = new PromptDialog(owner, title, prompt, defaultValue, isDark);
+        var dlg = new PromptDialog(owner, title, prompt, defaultValue, okLabel, cancelLabel, isDark);
         return dlg.ShowDialog() == true ? dlg._input.Text : null;
     }
 }

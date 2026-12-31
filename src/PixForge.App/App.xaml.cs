@@ -30,6 +30,8 @@ public partial class App : Application
                 probe.Write(ms, MagickFormat.WebP);
 
                 var testWindow = new MainWindow(isSelfCheck: true);
+                SwitchLanguage("tr");
+                SwitchLanguage("en");
                 testWindow.Close();
 
                 Shutdown(0);
@@ -167,5 +169,10 @@ public partial class App : Application
                 Source = new Uri(dark ? "Themes/DarkTheme.xaml" : "Themes/LightTheme.xaml", UriKind.Relative)
             };
         }
+    }
+
+    public void SwitchLanguage(string langCode)
+    {
+        Localization.Loc.ApplyLanguage(langCode);
     }
 }

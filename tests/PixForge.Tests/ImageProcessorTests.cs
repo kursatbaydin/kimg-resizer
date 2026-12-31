@@ -418,6 +418,62 @@ public sealed class ImageProcessorTests : IDisposable
         Assert.Equal(["Dosya 11.jpg", "Dosya 78.jpg", "Dosya 170.jpg", "dosya 171.jpg", "Dosya 340.jpg"], sorted);
     }
 
+    [Fact]
+    public void AppSettingsManager_DefaultsToEnglish_AndPersistsLanguageAndTheme()
+    {
+        string path = Path.Combine(_tempDir, "settings.json");
+        var mgr = new AppSettingsManager(path);
+
+        var defaults = mgr.Load();
+        Assert.Equal("en", defaults.Language);
+        Assert.True(defaults.IsDarkTheme);
+
+        mgr.Save(new AppSettings { Language = "tr", IsDarkTheme = false });
+        var reloaded = mgr.Load();
+        Assert.Equal("tr", reloaded.Language);
+        Assert.False(reloaded.IsDarkTheme);
+    }
+
+    [Fact]
+    public void BatchSummaryStats_EnglishMessages_FormatProperly()
+    {
+        var smaller = new BatchSummaryStats
+        {
+            ProcessedCount = 4,
+            TotalBeforeBytes = 10 * 1024 * 1024,
+            TotalAfterBytes = (long)(3.5 * 1024 * 1024)
+        };
+        Assert.Contains("reduced by 65%", smaller.GetSummaryMessage(isTurkish: false));
+
+        var larger = new BatchSummaryStats
+        {
+            ProcessedCount = 2,
+            TotalBeforeBytes = 1000 * 1024,
+            TotalAfterBytes = 1250 * 1024
+        };
+        Assert.Contains("increased by 25%", larger.GetSummaryMessage(isTurkish: false));
+
+        var equal = new BatchSummaryStats
+        {
+            ProcessedCount = 1,
+            TotalBeforeBytes = 5000,
+            TotalAfterBytes = 5000
+        };
+        Assert.Contains("unchanged", equal.GetSummaryMessage(isTurkish: false));
+    }
+
+    [Fact]
+    public void MetadataReport_GetSummaryBadge_SupportsEnglishAndTurkish()
+    {
+        var clean = new MetadataReport();
+        Assert.Equal("Temiz", clean.GetSummaryBadge(isTurkish: true));
+        Assert.Equal("Clean", clean.GetSummaryBadge(isTurkish: false));
+
+        var ai = new MetadataReport { HasC2pa = true, HasAiLabels = true };
+        Assert.Equal("C2PA + AI İzi", ai.GetSummaryBadge(isTurkish: true));
+        Assert.Equal("C2PA + AI Trace", ai.GetSummaryBadge(isTurkish: false));
+    }
+
     // ============ SYNTHETIC DIRTY FILE BUILDERS ============
 
     private string CreateDirtyAiPng(string filename)

@@ -21,21 +21,20 @@ public sealed class MetadataReport
     public bool IsClean =>
         !HasExif && !HasGps && !HasXmp && !HasIptc && !HasC2pa && !HasAiLabels && !HasPngTextChunks;
 
-    public string SummaryBadge
+    public string SummaryBadge => GetSummaryBadge(isTurkish: true);
+
+    public string GetSummaryBadge(bool isTurkish)
     {
-        get
-        {
-            if (IsClean) return "Temiz";
+        if (IsClean) return isTurkish ? "Temiz" : "Clean";
 
-            var parts = new List<string>(4);
-            if (HasC2pa) parts.Add("C2PA");
-            if (HasAiLabels) parts.Add("AI İzi");
-            if (HasGps) parts.Add("GPS");
-            if (HasExif || HasXmp || HasIptc) parts.Add("EXIF/XMP");
-            else if (HasPngTextChunks) parts.Add("PNG Metin");
+        var parts = new List<string>(4);
+        if (HasC2pa) parts.Add("C2PA");
+        if (HasAiLabels) parts.Add(isTurkish ? "AI İzi" : "AI Trace");
+        if (HasGps) parts.Add("GPS");
+        if (HasExif || HasXmp || HasIptc) parts.Add("EXIF/XMP");
+        else if (HasPngTextChunks) parts.Add(isTurkish ? "PNG Metin" : "PNG Text");
 
-            return parts.Count > 0 ? string.Join(" + ", parts) : "Metadata";
-        }
+        return parts.Count > 0 ? string.Join(" + ", parts) : "Metadata";
     }
 }
 

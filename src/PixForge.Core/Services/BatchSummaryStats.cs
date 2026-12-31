@@ -21,24 +21,34 @@ public sealed class BatchSummaryStats
     public bool IsSmaller => TotalBeforeBytes > 0 && TotalAfterBytes < TotalBeforeBytes;
     public bool IsLarger => TotalBeforeBytes > 0 && TotalAfterBytes > TotalBeforeBytes;
 
-    public string GetSummaryMessage()
+    public string GetSummaryMessage() => GetSummaryMessage(isTurkish: true);
+
+    public string GetSummaryMessage(bool isTurkish)
     {
         if (ProcessedCount == 0 || TotalBeforeBytes <= 0)
         {
-            return "Karşılaştırılacak dosya boyutu verisi oluşmadı.";
+            return isTurkish
+                ? "Karşılaştırılacak dosya boyutu verisi oluşmadı."
+                : "No file size comparison available.";
         }
 
         if (IsSmaller)
         {
-            return $"Dosya boyutu %{ChangePercent:0.#} düştü ({FormatBytes(TotalBeforeBytes - TotalAfterBytes)} alan kazanıldı)";
+            return isTurkish
+                ? $"Dosya boyutu %{ChangePercent:0.#} düştü ({FormatBytes(TotalBeforeBytes - TotalAfterBytes)} alan kazanıldı)"
+                : $"File size reduced by {ChangePercent:0.#}% ({FormatBytes(TotalBeforeBytes - TotalAfterBytes)} saved)";
         }
 
         if (IsLarger)
         {
-            return $"Dosya boyutu %{ChangePercent:0.#} arttı (+{FormatBytes(TotalAfterBytes - TotalBeforeBytes)} artış)";
+            return isTurkish
+                ? $"Dosya boyutu %{ChangePercent:0.#} arttı (+{FormatBytes(TotalAfterBytes - TotalBeforeBytes)} artış)"
+                : $"File size increased by {ChangePercent:0.#}% (+{FormatBytes(TotalAfterBytes - TotalBeforeBytes)})";
         }
 
-        return "Dosya boyutu değişmedi (%0)";
+        return isTurkish
+            ? "Dosya boyutu değişmedi (%0)"
+            : "File size unchanged (0%)";
     }
 
     public static string FormatBytes(long bytes)

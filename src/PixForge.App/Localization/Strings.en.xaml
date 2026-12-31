@@ -1,0 +1,132 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Header -->
+    <sys:String x:Key="Str_AppSubtitle">Batch resize, pad to square, WebP / AVIF and EXIF cleaner</sys:String>
+    <sys:String x:Key="Str_ProfileLabel">Profile:</sys:String>
+    <sys:String x:Key="Str_Save">Save</sys:String>
+    <sys:String x:Key="Str_Delete">Delete</sys:String>
+    <sys:String x:Key="Str_ShellOn">Context: On</sys:String>
+    <sys:String x:Key="Str_ShellOff">Context: Off</sys:String>
+    <sys:String x:Key="Str_ShellTooltip">Add or remove Kimg Resizer from Windows Explorer context menu (no admin rights needed)</sys:String>
+    <sys:String x:Key="Str_LightTheme">Light Theme</sys:String>
+    <sys:String x:Key="Str_DarkTheme">Dark Theme</sys:String>
+    <sys:String x:Key="Str_LangTooltip">Switch language (English / Türkçe)</sys:String>
+    <sys:String x:Key="Str_WinMinimize">Minimize</sys:String>
+    <sys:String x:Key="Str_WinMaximize">Maximize</sys:String>
+    <sys:String x:Key="Str_WinRestore">Restore</sys:String>
+    <sys:String x:Key="Str_WinClose">Close</sys:String>
+
+    <!-- Queue panel -->
+    <sys:String x:Key="Str_AddFiles">Add Files</sys:String>
+    <sys:String x:Key="Str_AddFolder">Add Folder</sys:String>
+    <sys:String x:Key="Str_ScanSubfolders">Scan subfolders</sys:String>
+    <sys:String x:Key="Str_RemoveSelected">Remove</sys:String>
+    <sys:String x:Key="Str_Clear">Clear</sys:String>
+    <sys:String x:Key="Str_ColFileName">File Name</sys:String>
+    <sys:String x:Key="Str_ColDimensions">Dimensions</sys:String>
+    <sys:String x:Key="Str_ColSize">Size</sys:String>
+    <sys:String x:Key="Str_ColMetadata">EXIF / AI Trace</sys:String>
+    <sys:String x:Key="Str_ColStatus">Status</sys:String>
+    <sys:String x:Key="Str_EmptyDropTitle">Drag and drop images or folders here</sys:String>
+    <sys:String x:Key="Str_EmptyDropSub">Supports JPG, PNG, WebP, AVIF, BMP, TIFF, HEIC and GIF</sys:String>
+
+    <!-- Preview & Inspector -->
+    <sys:String x:Key="Str_LivePreview">Live Preview</sys:String>
+    <sys:String x:Key="Str_PreviewPlaceholder">Select an image from the list to preview</sys:String>
+    <sys:String x:Key="Str_PreviewError">Could not generate preview</sys:String>
+    <sys:String x:Key="Str_InspectorPrefix">EXIF and AI Trace</sys:String>
+    <sys:String x:Key="Str_InspectorSource">Source</sys:String>
+    <sys:String x:Key="Str_InspectorVerify">Output Check</sys:String>
+    <sys:String x:Key="Str_VerifyBtn">Verify</sys:String>
+    <sys:String x:Key="Str_VerifyTooltip">Re-scan the processed output file for EXIF and AI metadata traces</sys:String>
+    <sys:String x:Key="Str_InspectorHint">Select an image to inspect EXIF, GPS, XMP, IPTC, C2PA and PNG prompt traces.</sys:String>
+    <sys:String x:Key="Str_InspectorScanning">Scanning...</sys:String>
+    <sys:String x:Key="Str_InspectorClean">No EXIF, GPS, XMP, IPTC, PNG text chunks, AI tags or C2PA traces were found in this file.</sys:String>
+
+    <!-- Tab 1: Size & Square -->
+    <sys:String x:Key="Str_TabSize">Size &amp; Square</sys:String>
+    <sys:String x:Key="Str_SecResizeMode">RESIZE MODE</sys:String>
+    <sys:String x:Key="Str_SecTargetSize">TARGET SIZE</sys:String>
+    <sys:String x:Key="Str_Width">Width</sys:String>
+    <sys:String x:Key="Str_Height">Height</sys:String>
+    <sys:String x:Key="Str_Unit">Unit</sys:String>
+    <sys:String x:Key="Str_SwapTooltip">Swap width and height</sys:String>
+    <sys:String x:Key="Str_DontEnlarge">Do not enlarge smaller images</sys:String>
+    <sys:String x:Key="Str_SecPadTitle">PAD TO SQUARE / CANVAS</sys:String>
+    <sys:String x:Key="Str_AutoSquareLongest">Auto 1:1 square from longest side (no resolution loss)</sys:String>
+    <sys:String x:Key="Str_PadBgColor">Background:</sys:String>
+    <sys:String x:Key="Str_PadCustomHex">Custom HEX:</sys:String>
+    <sys:String x:Key="Str_PadMargin">Inner margin:</sys:String>
+    <sys:String x:Key="Str_SecFilter">RESAMPLING FILTER</sys:String>
+    <sys:String x:Key="Str_SecRotate">ROTATE AND FLIP</sys:String>
+    <sys:String x:Key="Str_FlipH">Flip H</sys:String>
+    <sys:String x:Key="Str_FlipV">Flip V</sys:String>
+
+    <!-- Tab 2: Format -->
+    <sys:String x:Key="Str_TabFormat">Format</sys:String>
+    <sys:String x:Key="Str_SecOutputFormat">OUTPUT FORMAT</sys:String>
+    <sys:String x:Key="Str_FormatHint">WebP and AVIF deliver high quality at small file sizes for modern web and e-commerce.</sys:String>
+    <sys:String x:Key="Str_SecQuickOutput">QUICK OUTPUT SHORTCUTS</sys:String>
+    <sys:String x:Key="Str_QuickKeepFormat">Keep original format (do not convert)</sys:String>
+    <sys:String x:Key="Str_QuickOverwrite">Overwrite original files (no subfolder)</sys:String>
+    <sys:String x:Key="Str_SecQuality">COMPRESSION QUALITY</sys:String>
+    <sys:String x:Key="Str_Lossless">Lossless compression (WebP and AVIF)</sys:String>
+    <sys:String x:Key="Str_TargetKbEnable">Target maximum file size (KB)</sys:String>
+    <sys:String x:Key="Str_TargetKbMax">Maximum:</sys:String>
+    <sys:String x:Key="Str_TargetKbHint">KB (auto adjusts quality for WebP, AVIF, JPEG)</sys:String>
+    <sys:String x:Key="Str_OverrideDpi">Override DPI value</sys:String>
+    <sys:String x:Key="Str_DpiHint">72 recommended for web, 300 for print</sys:String>
+
+    <!-- Tab 3: EXIF & AI -->
+    <sys:String x:Key="Str_TabExifAi">EXIF &amp; AI</sys:String>
+    <sys:String x:Key="Str_SecPrivacy">PRIVACY AND METADATA CLEANING</sys:String>
+    <sys:String x:Key="Str_StripExif">Remove EXIF, GPS, XMP, IPTC and comment metadata</sys:String>
+    <sys:String x:Key="Str_StripExifDesc">Removes camera model, capture date, lens, GPS coordinates and editing software tags.</sys:String>
+    <sys:String x:Key="Str_StripAi">Remove AI labels and C2PA / Content Credentials traces</sys:String>
+    <sys:String x:Key="Str_StripAiDesc">Removes JPEG APP11 (JUMBF/C2PA), PNG caBX/tEXt/iTXt (prompt, workflow, parameters), XMP DigitalSourceType and WebP/AVIF tag chunks.</sys:String>
+    <sys:String x:Key="Str_CleanPixel">Clean pixel re-encoding (safest mode)</sys:String>
+    <sys:String x:Key="Str_CleanPixelDesc">Rebuilds a brand-new image solely from raw RGB/RGBA pixel data so hidden non-standard chunks cannot carry over.</sys:String>
+    <sys:String x:Key="Str_SecColorOrient">COLOR AND ORIENTATION</sys:String>
+    <sys:String x:Key="Str_AutoOrient">Auto-orient photos before stripping EXIF</sys:String>
+    <sys:String x:Key="Str_KeepSrgb">Convert Display P3 / CMYK to sRGB and attach clean sRGB profile</sys:String>
+    <sys:String x:Key="Str_TechNoteTitle">Technical Note</sys:String>
+    <sys:String x:Key="Str_TechNoteBody">This tool removes metadata headers, PNG prompt chunks and C2PA/JUMBF provenance tags. Invisible watermarks embedded directly into pixel frequencies (such as SynthID) are not file metadata and fall outside metadata stripping.</sys:String>
+
+    <!-- Tab 4: Watermark & Output -->
+    <sys:String x:Key="Str_TabOutput">Watermark &amp; Output</sys:String>
+    <sys:String x:Key="Str_SecWatermark">WATERMARK</sys:String>
+    <sys:String x:Key="Str_WmTextLabel">Watermark text</sys:String>
+    <sys:String x:Key="Str_WmImageLabel">Logo PNG file</sys:String>
+    <sys:String x:Key="Str_SelectBtn">Browse...</sys:String>
+    <sys:String x:Key="Str_WmPos">Position:</sys:String>
+    <sys:String x:Key="Str_WmOpacity">Opacity:</sys:String>
+    <sys:String x:Key="Str_WmScale">Scale:</sys:String>
+    <sys:String x:Key="Str_WmMargin">Margin:</sys:String>
+    <sys:String x:Key="Str_SecOutputLoc">OUTPUT LOCATION AND NAMING</sys:String>
+    <sys:String x:Key="Str_SubfolderLabel">Subfolder name</sys:String>
+    <sys:String x:Key="Str_DestFolderLabel">Destination folder</sys:String>
+    <sys:String x:Key="Str_BrowseBtn">Browse...</sys:String>
+    <sys:String x:Key="Str_PreserveTree">Preserve subfolder structure</sys:String>
+    <sys:String x:Key="Str_MaskLabel">Filename mask (%F name, %W width, %H height, %N seq, %D date)</sys:String>
+    <sys:String x:Key="Str_CollisionLabel">If file exists:</sys:String>
+    <sys:String x:Key="Str_ParallelLabel">Parallel threads:</sys:String>
+    <sys:String x:Key="Str_ThreadsSuffix">cores</sys:String>
+
+    <!-- Footer -->
+    <sys:String x:Key="Str_Ready">Ready. Add images and click Start.</sys:String>
+    <sys:String x:Key="Str_OpenOutput">Open Output Folder</sys:String>
+    <sys:String x:Key="Str_Start">Start</sys:String>
+    <sys:String x:Key="Str_Cancel">Cancel</sys:String>
+    <sys:String x:Key="Str_Cancelling">Cancelling...</sys:String>
+
+    <!-- Batch Summary Dialog -->
+    <sys:String x:Key="Str_SummaryTitle">Process Result</sys:String>
+    <sys:String x:Key="Str_SummaryCompleted">Process Completed</sys:String>
+    <sys:String x:Key="Str_SummaryCancelled">Process Cancelled</sys:String>
+    <sys:String x:Key="Str_BeforeTotal">Previous Total</sys:String>
+    <sys:String x:Key="Str_AfterTotal">New Total</sys:String>
+    <sys:String x:Key="Str_Ok">OK</sys:String>
+
+</ResourceDictionary>

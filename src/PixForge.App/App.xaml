@@ -5,7 +5,11 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <!-- [0] Theme -->
                 <ResourceDictionary Source="Themes/DarkTheme.xaml"/>
+                <!-- [1] Language (default: English) -->
+                <ResourceDictionary Source="Localization/Strings.en.xaml"/>
+                <!-- [2] Control styles -->
                 <ResourceDictionary Source="Themes/Controls.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

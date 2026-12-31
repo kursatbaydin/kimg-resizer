@@ -1,0 +1,132 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Header -->
+    <sys:String x:Key="Str_AppSubtitle">Toplu boyutlandırma, kare tamamlama, WebP / AVIF ve EXIF temizliği</sys:String>
+    <sys:String x:Key="Str_ProfileLabel">Profil:</sys:String>
+    <sys:String x:Key="Str_Save">Kaydet</sys:String>
+    <sys:String x:Key="Str_Delete">Sil</sys:String>
+    <sys:String x:Key="Str_ShellOn">Sağ Tık: Açık</sys:String>
+    <sys:String x:Key="Str_ShellOff">Sağ Tık: Kapalı</sys:String>
+    <sys:String x:Key="Str_ShellTooltip">Windows Dosya Gezgini sağ tık menüsüne Kimg Resizer ekle veya kaldır (yönetici izni gerekmez)</sys:String>
+    <sys:String x:Key="Str_LightTheme">Açık Tema</sys:String>
+    <sys:String x:Key="Str_DarkTheme">Koyu Tema</sys:String>
+    <sys:String x:Key="Str_LangTooltip">Dili değiştir (English / Türkçe)</sys:String>
+    <sys:String x:Key="Str_WinMinimize">Küçült</sys:String>
+    <sys:String x:Key="Str_WinMaximize">Ekranı Kapla</sys:String>
+    <sys:String x:Key="Str_WinRestore">Önceki Boyut</sys:String>
+    <sys:String x:Key="Str_WinClose">Kapat</sys:String>
+
+    <!-- Queue panel -->
+    <sys:String x:Key="Str_AddFiles">Dosya Ekle</sys:String>
+    <sys:String x:Key="Str_AddFolder">Klasör Ekle</sys:String>
+    <sys:String x:Key="Str_ScanSubfolders">Alt klasörleri tara</sys:String>
+    <sys:String x:Key="Str_RemoveSelected">Seçiliyi Kaldır</sys:String>
+    <sys:String x:Key="Str_Clear">Temizle</sys:String>
+    <sys:String x:Key="Str_ColFileName">Dosya Adı</sys:String>
+    <sys:String x:Key="Str_ColDimensions">Ölçü</sys:String>
+    <sys:String x:Key="Str_ColSize">Boyut</sys:String>
+    <sys:String x:Key="Str_ColMetadata">EXIF / AI İzi</sys:String>
+    <sys:String x:Key="Str_ColStatus">Durum</sys:String>
+    <sys:String x:Key="Str_EmptyDropTitle">Görselleri veya klasörleri buraya sürükleyip bırakın</sys:String>
+    <sys:String x:Key="Str_EmptyDropSub">JPG, PNG, WebP, AVIF, BMP, TIFF, HEIC ve GIF desteklenir</sys:String>
+
+    <!-- Preview & Inspector -->
+    <sys:String x:Key="Str_LivePreview">Canlı Önizleme</sys:String>
+    <sys:String x:Key="Str_PreviewPlaceholder">Önizleme için listeden bir görsel seçin</sys:String>
+    <sys:String x:Key="Str_PreviewError">Önizleme oluşturulamadı</sys:String>
+    <sys:String x:Key="Str_InspectorPrefix">EXIF ve AI İzi</sys:String>
+    <sys:String x:Key="Str_InspectorSource">Kaynak</sys:String>
+    <sys:String x:Key="Str_InspectorVerify">Çıktı Doğrulaması</sys:String>
+    <sys:String x:Key="Str_VerifyBtn">Doğrula</sys:String>
+    <sys:String x:Key="Str_VerifyTooltip">İşlenen çıktı dosyasının EXIF ve AI izlerini tekrar tara</sys:String>
+    <sys:String x:Key="Str_InspectorHint">Bir görsel seçtiğinizde EXIF, GPS, XMP, IPTC, C2PA ve PNG prompt izleri burada listelenir.</sys:String>
+    <sys:String x:Key="Str_InspectorScanning">Taranıyor...</sys:String>
+    <sys:String x:Key="Str_InspectorClean">Bu dosyada EXIF, GPS, XMP, IPTC, PNG metin chunk'ı, AI etiketi veya C2PA izi tespit edilmedi.</sys:String>
+
+    <!-- Tab 1: Size & Square -->
+    <sys:String x:Key="Str_TabSize">Boyut ve Kare</sys:String>
+    <sys:String x:Key="Str_SecResizeMode">BOYUTLANDIRMA MODU</sys:String>
+    <sys:String x:Key="Str_SecTargetSize">HEDEF ÖLÇÜ</sys:String>
+    <sys:String x:Key="Str_Width">Genişlik</sys:String>
+    <sys:String x:Key="Str_Height">Yükseklik</sys:String>
+    <sys:String x:Key="Str_Unit">Birim</sys:String>
+    <sys:String x:Key="Str_SwapTooltip">Genişlik ve yüksekliği değiştir</sys:String>
+    <sys:String x:Key="Str_DontEnlarge">Küçük görselleri büyütme</sys:String>
+    <sys:String x:Key="Str_SecPadTitle">KENARLARA BOŞLUK EKLEYEREK KARE / TUVAL YAPMA</sys:String>
+    <sys:String x:Key="Str_AutoSquareLongest">En uzun kenara göre otomatik 1:1 kare yap (çözünürlük kaybı olmaz)</sys:String>
+    <sys:String x:Key="Str_PadBgColor">Boşluk rengi:</sys:String>
+    <sys:String x:Key="Str_PadCustomHex">Özel HEX kodu:</sys:String>
+    <sys:String x:Key="Str_PadMargin">İç boşluk payı:</sys:String>
+    <sys:String x:Key="Str_SecFilter">KALİTE FİLTRESİ</sys:String>
+    <sys:String x:Key="Str_SecRotate">DÖNDÜRME VE ÇEVİRME</sys:String>
+    <sys:String x:Key="Str_FlipH">Yatay çevir</sys:String>
+    <sys:String x:Key="Str_FlipV">Dikey çevir</sys:String>
+
+    <!-- Tab 2: Format -->
+    <sys:String x:Key="Str_TabFormat">Format</sys:String>
+    <sys:String x:Key="Str_SecOutputFormat">ÇIKTI FORMATI</sys:String>
+    <sys:String x:Key="Str_FormatHint">WebP ve AVIF modern web ve e ticaret siteleri için yüksek kaliteyi düşük dosya boyutuyla sunar.</sys:String>
+    <sys:String x:Key="Str_SecQuickOutput">HIZLI ÇIKTI KISAYOLLARI</sys:String>
+    <sys:String x:Key="Str_QuickKeepFormat">Formatı değiştirme (mevcut formatta kalsın)</sys:String>
+    <sys:String x:Key="Str_QuickOverwrite">Mevcut dosyanın üzerine yaz (ayrı klasör açma)</sys:String>
+    <sys:String x:Key="Str_SecQuality">SIKIŞTIRMA KALİTESİ</sys:String>
+    <sys:String x:Key="Str_Lossless">Kayıpsız sıkıştırma (Lossless, WebP ve AVIF)</sys:String>
+    <sys:String x:Key="Str_TargetKbEnable">Hedef dosya boyutu sınırı (KB)</sys:String>
+    <sys:String x:Key="Str_TargetKbMax">Maksimum:</sys:String>
+    <sys:String x:Key="Str_TargetKbHint">KB (WebP, AVIF, JPEG için otomatik kalite ayarlar)</sys:String>
+    <sys:String x:Key="Str_OverrideDpi">DPI değerini değiştir</sys:String>
+    <sys:String x:Key="Str_DpiHint">Web için 72, baskı için 300 önerilir</sys:String>
+
+    <!-- Tab 3: EXIF & AI -->
+    <sys:String x:Key="Str_TabExifAi">EXIF ve AI</sys:String>
+    <sys:String x:Key="Str_SecPrivacy">GİZLİLİK VE METADATA TEMİZLİĞİ</sys:String>
+    <sys:String x:Key="Str_StripExif">EXIF, GPS, XMP, IPTC ve yorum verilerini tamamen sil</sys:String>
+    <sys:String x:Key="Str_StripExifDesc">Kamera modeli, çekim tarihi, lens, konum koordinatları ve düzenleyici yazılım bilgilerini kaldırır.</sys:String>
+    <sys:String x:Key="Str_StripAi">AI etiketlerini ve C2PA / Content Credentials izlerini temizle</sys:String>
+    <sys:String x:Key="Str_StripAiDesc">JPEG APP11 (JUMBF/C2PA), PNG caBX/tEXt/iTXt (prompt, workflow, parameters), XMP DigitalSourceType ve WebP/AVIF etiket kutularını temizler.</sys:String>
+    <sys:String x:Key="Str_CleanPixel">Temiz piksel yeniden kodlama (en güvenli mod)</sys:String>
+    <sys:String x:Key="Str_CleanPixelDesc">Sadece ham RGB/RGBA piksel verisini alıp sıfırdan yeni dosya oluşturur. Standart dışı gizli veri blokları çıktıya taşınmaz.</sys:String>
+    <sys:String x:Key="Str_SecColorOrient">RENK VE YÖN KORUMA</sys:String>
+    <sys:String x:Key="Str_AutoOrient">EXIF silinmeden önce fotoğraf yönünü otomatik düzelt</sys:String>
+    <sys:String x:Key="Str_KeepSrgb">Display P3 / CMYK renklerini sRGB uzayına çevir ve temiz sRGB profili ekle</sys:String>
+    <sys:String x:Key="Str_TechNoteTitle">Teknik Bilgi</sys:String>
+    <sys:String x:Key="Str_TechNoteBody">Bu araç dosya başlıklarındaki ve chunk kutularındaki tüm EXIF, GPS, XMP, PNG prompt ve C2PA/JUMBF etiket izlerini temizler. SynthID gibi doğrudan piksel frekanslarına gömülen görünmez filigranlar dosya metadatası olmadığı için bu işlem kapsamı dışındadır.</sys:String>
+
+    <!-- Tab 4: Watermark & Output -->
+    <sys:String x:Key="Str_TabOutput">Filigran ve Çıktı</sys:String>
+    <sys:String x:Key="Str_SecWatermark">FİLİGRAN (WATERMARK)</sys:String>
+    <sys:String x:Key="Str_WmTextLabel">Filigran metni</sys:String>
+    <sys:String x:Key="Str_WmImageLabel">Logo PNG dosyası</sys:String>
+    <sys:String x:Key="Str_SelectBtn">Seç...</sys:String>
+    <sys:String x:Key="Str_WmPos">Konum:</sys:String>
+    <sys:String x:Key="Str_WmOpacity">Opaklık:</sys:String>
+    <sys:String x:Key="Str_WmScale">Boyut oranı:</sys:String>
+    <sys:String x:Key="Str_WmMargin">Kenar boşluğu:</sys:String>
+    <sys:String x:Key="Str_SecOutputLoc">ÇIKTI KONUMU VE İSİMLENDİRME</sys:String>
+    <sys:String x:Key="Str_SubfolderLabel">Alt klasör adı</sys:String>
+    <sys:String x:Key="Str_DestFolderLabel">Hedef klasör</sys:String>
+    <sys:String x:Key="Str_BrowseBtn">Gözat...</sys:String>
+    <sys:String x:Key="Str_PreserveTree">Alt klasör yapısını koru</sys:String>
+    <sys:String x:Key="Str_MaskLabel">Dosya adı şablonu (%F ad, %W en, %H boy, %N sıra, %D tarih)</sys:String>
+    <sys:String x:Key="Str_CollisionLabel">Çakışma olursa:</sys:String>
+    <sys:String x:Key="Str_ParallelLabel">Paralel işlem:</sys:String>
+    <sys:String x:Key="Str_ThreadsSuffix">çekirdek</sys:String>
+
+    <!-- Footer -->
+    <sys:String x:Key="Str_Ready">Hazır. Listeye görsel ekleyip İşlemi Başlat düğmesine basın.</sys:String>
+    <sys:String x:Key="Str_OpenOutput">Çıktı Klasörünü Aç</sys:String>
+    <sys:String x:Key="Str_Start">İşlemi Başlat</sys:String>
+    <sys:String x:Key="Str_Cancel">İptal Et</sys:String>
+    <sys:String x:Key="Str_Cancelling">İptal ediliyor...</sys:String>
+
+    <!-- Batch Summary Dialog -->
+    <sys:String x:Key="Str_SummaryTitle">İşlem Sonucu</sys:String>
+    <sys:String x:Key="Str_SummaryCompleted">İşlem Tamamlandı</sys:String>
+    <sys:String x:Key="Str_SummaryCancelled">İşlem İptal Edildi</sys:String>
+    <sys:String x:Key="Str_BeforeTotal">Önceki Toplam</sys:String>
+    <sys:String x:Key="Str_AfterTotal">Sonraki Toplam</sys:String>
+    <sys:String x:Key="Str_Ok">Tamam</sys:String>
+
+</ResourceDictionary>
