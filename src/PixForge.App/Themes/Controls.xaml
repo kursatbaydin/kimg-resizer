@@ -499,6 +499,7 @@
                             SnapsToDevicePixels="True"
                             ClipToBounds="True">
                         <ScrollViewer Focusable="False"
+                                      CanContentScroll="True"
                                       Padding="{TemplateBinding Padding}"
                                       Style="{DynamicResource {x:Static GridView.GridViewScrollViewerStyleKey}}">
                             <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>

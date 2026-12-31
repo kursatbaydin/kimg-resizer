@@ -12,6 +12,7 @@
         Background="{DynamicResource BgWindowBrush}"
         AllowDrop="True"
         StateChanged="Window_StateChanged"
+        PreviewKeyDown="Window_PreviewKeyDown"
         Drop="Window_Drop"
         DragOver="Window_DragOver">
 
@@ -183,9 +184,11 @@
                                       BorderThickness="1"
                                       Foreground="{DynamicResource TextPrimaryBrush}"
                                       SelectionMode="Extended"
+                                      KeyboardNavigation.DirectionalNavigation="Contained"
                                       ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                       ItemContainerStyle="{StaticResource QueueListViewItemStyle}"
                                       GridViewColumnHeader.Click="QueueColumnHeader_Click"
+                                      PreviewKeyDown="QueueListView_PreviewKeyDown"
                                       SelectionChanged="QueueListView_SelectionChanged">
                                 <ListView.View>
                                     <GridView>

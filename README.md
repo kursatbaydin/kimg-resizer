@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/kursatbaydin/kimg-resizer/releases/latest">
-    <img src="https://img.shields.io/badge/release-v1.0.1-F49D13?style=for-the-badge&labelColor=202020" alt="Latest Release" />
+    <img src="https://img.shields.io/github/v/release/kursatbaydin/kimg-resizer?style=for-the-badge&color=F49D13&labelColor=202020" alt="Latest Release" />
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-GPL--3.0-F49D13?style=for-the-badge&labelColor=202020" alt="GPL-3.0 License" />

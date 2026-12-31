@@ -89,8 +89,44 @@ public static class ImageProcessor
 
     public static (int Width, int Height) GetImageDimensions(string inputPath)
     {
-        var info = new MagickImageInfo(inputPath);
+        using var fs = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var info = new MagickImageInfo(fs);
         return ((int)info.Width, (int)info.Height);
+    }
+
+    public static byte[] GenerateThumbnailPng(string inputPath, int maxSide = 72)
+    {
+        using var fs = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var readSettings = new MagickReadSettings();
+        var ext = Path.GetExtension(inputPath).ToLowerInvariant();
+        if (ext is ".jpg" or ".jpeg" or ".jfif")
+        {
+            readSettings.SetDefine(MagickFormat.Jpeg, "size", $"{maxSide * 3}x{maxSide * 3}");
+        }
+
+        using var img = new MagickImage(fs, readSettings);
+        img.AutoOrient();
+        img.Thumbnail(new MagickGeometry((uint)maxSide, (uint)maxSide) { IgnoreAspectRatio = false });
+
+        try
+        {
+            if (img.ColorSpace is ColorSpace.CMYK or ColorSpace.CMY || img.GetColorProfile() is not null)
+            {
+                img.TransformColorSpace(ColorProfiles.SRGB);
+            }
+        }
+        catch
+        {
+            img.ColorSpace = ColorSpace.sRGB;
+        }
+
+        img.Strip();
+        img.ColorSpace = ColorSpace.sRGB;
+        img.Depth = 8;
+
+        using var ms = new MemoryStream();
+        img.Write(ms, MagickFormat.Png32);
+        return ms.ToArray();
     }
 
     public static ProcessResult ProcessFile(
@@ -127,7 +163,12 @@ public static class ImageProcessor
                 preserveExactExtension: options.OutputAction == OutputAction.OverwriteOriginal);
             bool supportsAlpha = FormatSupportsAlpha(targetFormat);
 
-            using var loaded = new MagickImage(inputPath);
+            MagickImage loaded;
+            using (var fs = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                loaded = new MagickImage(fs);
+            }
+            using var loadedGuard = loaded;
             origW = (int)loaded.Width;
             origH = (int)loaded.Height;
 
@@ -277,7 +318,8 @@ public static class ImageProcessor
         var targetExt = GetExtensionForFormat(options.OutputFormat, inputPath);
         bool supportsAlpha = FormatSupportsAlpha(targetFormat);
 
-        using var loaded = new MagickImage(inputPath);
+        using var fs = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var loaded = new MagickImage(fs);
         using var processed = TransformPipeline(loaded, options, supportsAlpha, CancellationToken.None);
 
         int predictedW = (int)processed.Width;

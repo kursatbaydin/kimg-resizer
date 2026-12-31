@@ -474,6 +474,51 @@ public sealed class ImageProcessorTests : IDisposable
         Assert.Equal("C2PA + AI Trace", ai.GetSummaryBadge(isTurkish: false));
     }
 
+    [Fact]
+    public void GenerateThumbnailPng_HandlesExifRotatedAndCmykAndIccJpegs()
+    {
+        // 1. Large landscape JPEG with EXIF Orientation=RightTop (should auto-orient upright) + sRGB ICC
+        string rotatedPath = Path.Combine(_tempDir, "rotated_icc.jpg");
+        using (var img = new MagickImage(MagickColors.Orange, 1600, 800))
+        {
+            img.SetProfile(ColorProfiles.SRGB);
+            img.Orientation = OrientationType.RightTop;
+            var exif = new ExifProfile();
+            exif.SetValue(ExifTag.Orientation, (ushort)OrientationType.RightTop);
+            exif.SetValue(ExifTag.GPSLatitudeRef, "N");
+            img.SetProfile(exif);
+            img.Write(rotatedPath, MagickFormat.Jpeg);
+        }
+
+        byte[] rotThumbBytes = ImageProcessor.GenerateThumbnailPng(rotatedPath, 72);
+        Assert.NotEmpty(rotThumbBytes);
+        using (var rotCheck = new MagickImage(rotThumbBytes))
+        {
+            Assert.Equal(MagickFormat.Png, rotCheck.Format);
+            Assert.True(rotCheck.Height > rotCheck.Width, $"Expected upright portrait thumbnail, got {rotCheck.Width}x{rotCheck.Height}");
+            Assert.True(rotCheck.Height <= 72 && rotCheck.Width <= 72);
+            Assert.Null(rotCheck.GetExifProfile());
+            Assert.Equal(ColorSpace.sRGB, rotCheck.ColorSpace);
+        }
+
+        // 2. CMYK JPEG (often renders blank/broken in naive decoders)
+        string cmykPath = Path.Combine(_tempDir, "cmyk_sample.jpg");
+        using (var cmyk = new MagickImage(MagickColors.CornflowerBlue, 1200, 900))
+        {
+            cmyk.ColorSpace = ColorSpace.CMYK;
+            cmyk.Write(cmykPath, MagickFormat.Jpeg);
+        }
+
+        byte[] cmykThumbBytes = ImageProcessor.GenerateThumbnailPng(cmykPath, 72);
+        Assert.NotEmpty(cmykThumbBytes);
+        using (var cmykCheck = new MagickImage(cmykThumbBytes))
+        {
+            Assert.Equal(MagickFormat.Png, cmykCheck.Format);
+            Assert.True(cmykCheck.Width <= 72 && cmykCheck.Height <= 72);
+            Assert.Equal(ColorSpace.sRGB, cmykCheck.ColorSpace);
+        }
+    }
+
     // ============ SYNTHETIC DIRTY FILE BUILDERS ============
 
     private string CreateDirtyAiPng(string filename)

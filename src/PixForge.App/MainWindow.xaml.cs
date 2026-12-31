@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -535,6 +537,7 @@ public partial class MainWindow : Window
         if (QueueListView.SelectedItem is null && _queue.Count > 0)
         {
             QueueListView.SelectedIndex = 0;
+            FocusSelectedQueueItem();
         }
 
         SummaryLabel.Text = Loc.IsTurkish
@@ -596,18 +599,15 @@ public partial class MainWindow : Window
 
     private static BitmapSource? LoadThumbnail(string path, int maxSide)
     {
+        // Primary: fast Magick shrink-on-load + AutoOrient + sRGB strip + IgnoreColorProfile
         try
         {
-            using var img = new ImageMagick.MagickImage(path);
-            img.AutoOrient();
-            img.Resize(new ImageMagick.MagickGeometry((uint)maxSide, (uint)maxSide) { IgnoreAspectRatio = false });
-            using var ms = new MemoryStream();
-            img.Write(ms, ImageMagick.MagickFormat.Png);
-            ms.Position = 0;
-
+            var pngBytes = ImageProcessor.GenerateThumbnailPng(path, maxSide);
+            using var ms = new MemoryStream(pngBytes);
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
             bmp.StreamSource = ms;
             bmp.EndInit();
             bmp.Freeze();
@@ -615,7 +615,24 @@ public partial class MainWindow : Window
         }
         catch
         {
-            return null;
+            // Fallback: direct WPF WIC decoder ignoring embedded color profiles
+            try
+            {
+                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+                bmp.DecodePixelWidth = maxSide;
+                bmp.StreamSource = fs;
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 
@@ -662,6 +679,7 @@ public partial class MainWindow : Window
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
                 bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
                 bmp.StreamSource = ms;
                 bmp.EndInit();
                 bmp.Freeze();
@@ -1105,13 +1123,174 @@ public partial class MainWindow : Window
 
     private void RemoveSelectedBtn_Click(object sender, RoutedEventArgs e)
     {
+        RemoveSelectedQueueItems();
+    }
+
+    private void RemoveSelectedQueueItems()
+    {
         var selected = QueueListView.SelectedItems.Cast<QueueItem>().ToList();
+        if (selected.Count == 0) return;
+
+        int firstIdx = _queue.IndexOf(selected[0]);
         foreach (var item in selected)
         {
             _queue.Remove(item);
         }
+
         UpdateEmptyHint();
-        SchedulePreview();
+
+        if (_queue.Count > 0)
+        {
+            int nextIdx = Math.Clamp(firstIdx, 0, _queue.Count - 1);
+            QueueListView.SelectedIndex = nextIdx;
+            QueueListView.ScrollIntoView(_queue[nextIdx]);
+            FocusSelectedQueueItem();
+        }
+        else
+        {
+            PreviewImage.Source = null;
+            PreviewPlaceholder.Text = Loc.Get("Str_PreviewPlaceholder");
+            PreviewPlaceholder.Visibility = Visibility.Visible;
+            PreviewMetaLabel.Text = "";
+            InspectorPanel.Children.Clear();
+            InspectorPanel.Children.Add(new TextBlock
+            {
+                Text = Loc.Get("Str_InspectorHint"),
+                FontSize = 11.5,
+                Foreground = (Brush)FindResource("TextSecondaryBrush"),
+                TextWrapping = TextWrapping.Wrap
+            });
+            VerifyOutputBtn.IsEnabled = false;
+            SummaryLabel.Text = Loc.Get("Str_Ready");
+        }
+    }
+
+    private void FocusSelectedQueueItem()
+    {
+        if (QueueListView.SelectedIndex < 0 || QueueListView.SelectedIndex >= _queue.Count) return;
+        var item = _queue[QueueListView.SelectedIndex];
+        QueueListView.ScrollIntoView(item);
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (QueueListView.ItemContainerGenerator.ContainerFromItem(item) is ListViewItem container)
+            {
+                container.Focus();
+            }
+            else
+            {
+                QueueListView.Focus();
+            }
+        });
+    }
+
+    private static bool IsTextInputFocused()
+    {
+        return Keyboard.FocusedElement is TextBoxBase or ComboBox or PasswordBox;
+    }
+
+    private bool IsFocusInsideQueue()
+    {
+        if (Keyboard.FocusedElement is DependencyObject d)
+        {
+            DependencyObject? cur = d;
+            while (cur is not null)
+            {
+                if (ReferenceEquals(cur, QueueListView)) return true;
+                cur = VisualTreeHelper.GetParent(cur);
+            }
+        }
+        return false;
+    }
+
+    private void QueueListView_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Delete)
+        {
+            RemoveSelectedQueueItems();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.A && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+        {
+            QueueListView.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key is Key.Up or Key.Down or Key.Home or Key.End && QueueListView.SelectedIndex < 0 && _queue.Count > 0)
+        {
+            QueueListView.SelectedIndex = 0;
+            FocusSelectedQueueItem();
+            e.Handled = true;
+        }
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // Global shortcuts that work regardless of focus
+        if (e.Key == Key.O && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+        {
+            AddFilesBtn_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.F5 || (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control))
+        {
+            if (!_isProcessing) StartBatchBtn_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Escape && _isProcessing)
+        {
+            StartBatchBtn_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+
+        // Queue navigation / deletion when user is not typing in a text field or dropdown
+        if (IsTextInputFocused() || IsFocusInsideQueue() || _queue.Count == 0) return;
+
+        if (e.Key == Key.Delete && QueueListView.SelectedItems.Count > 0)
+        {
+            RemoveSelectedQueueItems();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Down)
+        {
+            int next = Math.Min(_queue.Count - 1, Math.Max(0, QueueListView.SelectedIndex + 1));
+            QueueListView.SelectedIndex = next;
+            FocusSelectedQueueItem();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Up)
+        {
+            int prev = QueueListView.SelectedIndex < 0 ? 0 : Math.Max(0, QueueListView.SelectedIndex - 1);
+            QueueListView.SelectedIndex = prev;
+            FocusSelectedQueueItem();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Home)
+        {
+            QueueListView.SelectedIndex = 0;
+            FocusSelectedQueueItem();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.End)
+        {
+            QueueListView.SelectedIndex = _queue.Count - 1;
+            FocusSelectedQueueItem();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.A && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+        {
+            QueueListView.SelectAll();
+            FocusSelectedQueueItem();
+            e.Handled = true;
+        }
     }
 
     private void ClearQueueBtn_Click(object sender, RoutedEventArgs e)
@@ -1285,6 +1464,7 @@ public partial class MainWindow : Window
         }
 
         _inspectorContext = "source";
+        QueueListView.ScrollIntoView(item);
         DisplayMetadataReport(item.MetadataReport, Loc.Get("Str_InspectorSource"));
         VerifyOutputBtn.IsEnabled = !string.IsNullOrWhiteSpace(item.LastOutputPath) && File.Exists(item.LastOutputPath);
         SchedulePreview();
